@@ -51,47 +51,47 @@
           <h1 class="hero-title">Tebak Skor,<br><span class="gold">Kumpulkan Poin.</span></h1>
           <p class="hero-sub">Prediksi pertandingan sepak bola dan naikkan peringkatmu di papan global.</p>
           <div class="hero-stats">
-            <div class="stat">
-              <div class="stat-value" id="stat-points">1.000</div>
-              <div class="stat-label">Poin Kamu</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value" id="stat-predictions">0</div>
-              <div class="stat-label">Prediksi</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value">#--</div>
-              <div class="stat-label">Peringkat</div>
-            </div>
+            <div class="stat"><div class="stat-value" id="stat-points">1.000</div><div class="stat-label">Poin Kamu</div></div>
+            <div class="stat"><div class="stat-value" id="stat-predictions">0</div><div class="stat-label">Prediksi</div></div>
+            <div class="stat"><div class="stat-value">#--</div><div class="stat-label">Peringkat</div></div>
           </div>
         </div>
-
-        <div class="section-header">
-          <h2>Pertandingan Hari Ini</h2>
-          <span class="section-tag">UPCOMING</span>
-        </div>
+        <div class="section-header"><h2>Pertandingan Hari Ini</h2><span class="section-tag">UPCOMING</span></div>
         <div class="match-list" id="match-list"></div>
       </section>
 
-      <!-- PREDICTIONS (HISTORY) -->
+      <!-- GAMES (COIN FLIP) -->
+      <section class="view" id="view-games">
+        <div class="section-header" style="margin-top: 10px;"><h2>Mini Games</h2><span class="section-tag" style="background: rgba(59,130,246,0.15); color: var(--blue-soft);">COIN FLIP</span></div>
+        
+        <div class="hero-card" style="text-align: center; padding: 30px 20px;">
+          <div style="font-size: 60px; margin-bottom: 10px;" id="coin-display">🪙</div>
+          <h3 style="margin-bottom: 20px; font-size: 18px;">Pilih Koin: HEADS atau TAILS</h3>
+          
+          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button id="btn-heads" class="btn-predict home" style="flex: 1; padding: 15px; font-size: 16px; font-weight: bold;">HEADS</button>
+            <button id="btn-tails" class="btn-predict away" style="flex: 1; padding: 15px; font-size: 16px; font-weight: bold;">TAILS</button>
+          </div>
+
+          <input type="number" id="coin-stake" placeholder="Jumlah Taruhan (Poin)" style="width: 100%; padding: 14px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: var(--gold); font-size: 16px; font-weight: bold; text-align: center; margin-bottom: 15px;">
+          
+          <div id="coin-result" style="font-size: 16px; font-weight: bold; margin-bottom: 15px; min-height: 24px;"></div>
+        </div>
+
+        <div class="section-header" style="margin-top: 20px;"><h2>Riwayat Coin Flip</h2></div>
+        <div id="coin-history" class="match-list"></div>
+      </section>
+
+      <!-- PREDICTIONS -->
       <section class="view" id="view-predictions">
-        <div class="section-header" style="margin-top: 10px;">
-          <h2>Riwayat Taruhan</h2>
-        </div>
+        <div class="section-header" style="margin-top: 10px;"><h2>Riwayat Taruhan Bola</h2></div>
         <div id="history-list" class="match-list"></div>
-        <div class="empty-state" id="history-empty">
-          <div class="empty-icon">⌖</div>
-          <h3>Belum Ada Taruhan</h3>
-          <p>Taruhan pertandingan di halaman Home untuk melihat riwayatmu di sini.</p>
-        </div>
+        <div class="empty-state" id="history-empty"><div class="empty-icon">⌖</div><h3>Belum Ada Taruhan</h3><p>Taruhan pertandingan di halaman Home untuk melihat riwayatmu di sini.</p></div>
       </section>
 
       <!-- LEADERBOARD -->
       <section class="view" id="view-leaderboard">
-        <div class="section-header" style="margin-top: 10px;">
-          <h2>Peringkat Global</h2>
-          <span class="section-tag">TOP 10</span>
-        </div>
+        <div class="section-header" style="margin-top: 10px;"><h2>Peringkat Global</h2><span class="section-tag">TOP 10</span></div>
         <div id="leaderboard-list" class="match-list"></div>
       </section>
 
@@ -101,45 +101,41 @@
           <div class="hero-badge">PLAYER PROFILE</div>
           <h1 class="hero-title" style="font-size: 18px; margin-bottom: 10px;">Email: <span id="profile-email" style="font-size: 14px; color: var(--gold);">...</span></h1>
           <div class="hero-stats" style="margin-top: 15px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 15px;">
-            <div class="stat">
-              <div class="stat-value" id="profile-points">1.000</div>
-              <div class="stat-label">Total Poin</div>
-            </div>
-            <div class="stat">
-              <div class="stat-value" id="profile-preds">0</div>
-              <div class="stat-label">Total Taruhan</div>
-            </div>
+            <div class="stat"><div class="stat-value" id="profile-points">1.000</div><div class="stat-label">Total Poin</div></div>
+            <div class="stat"><div class="stat-value" id="profile-preds">0</div><div class="stat-label">Total Taruhan</div></div>
           </div>
           <button id="btn-logout" style="width: 100%; margin-top: 24px; padding: 12px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); color: #f87171; border-radius: 10px; font-weight: 700; cursor: pointer; font-family: inherit;">Keluar (Logout)</button>
         </div>
       </section>
+
+      <!-- ADMIN PANEL -->
+      <section class="view" id="view-admin">
+        <div class="section-header" style="margin-top: 10px;">
+          <h2>Panel Admin</h2>
+          <span class="section-tag" style="background: rgba(239,68,68,0.2); color: #f87171;">ADMIN ONLY</span>
+        </div>
+        <p style="font-size: 12px; color: var(--text-2); margin-bottom: 15px;">Daftar taruhan bola yang belum diselesaikan.</p>
+        <div id="admin-bets-list" class="match-list"></div>
+      </section>
     </main>
 
-    <nav class="bottom-nav">
-      <button class="nav-item active" data-target="home">
-        <span class="nav-icon">⌂</span><span class="nav-label">Home</span>
-      </button>
-      <button class="nav-item" data-target="predictions">
-        <span class="nav-icon">⌖</span><span class="nav-label">Taruhan</span>
-      </button>
-      <button class="nav-item" data-target="leaderboard">
-        <span class="nav-icon">♛</span><span class="nav-label">Ranking</span>
-      </button>
-      <button class="nav-item" data-target="profile">
-        <span class="nav-icon">◉</span><span class="nav-label">Profil</span>
-      </button>
+    <nav class="bottom-nav" id="bottom-nav" style="grid-template-columns: repeat(6, 1fr);">
+      <button class="nav-item active" data-target="home"><span class="nav-icon">⌂</span><span class="nav-label" style="font-size: 9px;">Home</span></button>
+      <button class="nav-item" data-target="games"><span class="nav-icon">🎮</span><span class="nav-label" style="font-size: 9px;">Games</span></button>
+      <button class="nav-item" data-target="predictions"><span class="nav-icon">⌖</span><span class="nav-label" style="font-size: 9px;">Taruhan</span></button>
+      <button class="nav-item" data-target="leaderboard"><span class="nav-icon">♛</span><span class="nav-label" style="font-size: 9px;">Ranking</span></button>
+      <button class="nav-item" data-target="profile"><span class="nav-icon">◉</span><span class="nav-label" style="font-size: 9px;">Profil</span></button>
+      <button class="nav-item" id="nav-admin" data-target="admin" style="display: none;"><span class="nav-icon" style="color: #f87171;">⚙</span><span class="nav-label" style="font-size: 9px; color: #f87171;">Admin</span></button>
     </nav>
   </div>
 
-  <!-- ================= SLIP TARUHAN (BETTING SLIP) ================= -->
+  <!-- SLIP TARUHAN -->
   <div id="bet-slip-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000;"></div>
-  
   <div id="bet-slip" style="display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--bg-2); border-top: 2px solid var(--gold); border-radius: 20px 20px 0 0; padding: 20px; z-index: 1001; transform: translateY(100%); transition: transform 0.3s ease-in-out; box-shadow: 0 -10px 30px rgba(0,0,0,0.5);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
       <h3 style="color: var(--gold); font-size: 16px; font-weight: 800;">SLIP TARUHAN</h3>
       <button id="btn-close-slip" style="background: transparent; border: none; color: var(--text-2); font-size: 24px; cursor: pointer;">&times;</button>
     </div>
-    
     <div style="background: var(--bg-3); padding: 12px; border-radius: 10px; margin-bottom: 15px; border: 1px solid var(--border);">
       <div style="font-size: 12px; color: var(--text-2); margin-bottom: 4px;" id="slip-match-name">Tim A vs Tim B</div>
       <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -147,15 +143,12 @@
         <div style="font-size: 16px; font-weight: bold; color: var(--success);" id="slip-odds">1.85</div>
       </div>
     </div>
-
     <label style="font-size: 12px; color: var(--text-2); margin-bottom: 6px; display: block;">Jumlah Poin Taruhan:</label>
     <input type="number" id="slip-stake" placeholder="Contoh: 100" style="width: 100%; padding: 14px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 10px; color: var(--gold); font-size: 18px; font-weight: bold; font-family: inherit; margin-bottom: 10px;">
-    
     <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 15px;">
       <span>Potensi Kemenangan:</span>
       <span style="color: var(--gold); font-weight: bold;" id="slip-payout">0 Poin</span>
     </div>
-
     <button id="btn-place-bet" style="width: 100%; padding: 16px; background: var(--gold); color: #0a0e1a; border: none; border-radius: 10px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit;">PASANG TARUHAN</button>
   </div>
 
@@ -166,4 +159,4 @@
   
   <script src="js/app.js"></script>
 </body>
-        </html>
+  </html>
