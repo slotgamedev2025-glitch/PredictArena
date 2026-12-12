@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 13 (Premium Visuals, Sound, & Reel Spin)
+// PREDICT ARENA — Tahap 14 (Fix Images & Casino Betting Controls)
 // ==========================================================
 
 const firebaseConfig = {
@@ -20,21 +20,22 @@ const ADMIN_EMAIL = "mrrobetz1717@gmail.com";
 const API_URL = 'https://sportscore.com/api/widget/matches/?sport=football&limit=10';
 const MOCK_ODDS = { home: 1.85, draw: 3.20, away: 2.40 };
 
+// BATAS MINIMAL TARUHAN
+const MIN_BET = 100;
+
 let state = {
   uid: null, email: null, points: 1000, predictions: [], gameHistory: [], liveMatches: [], view: 'home',
   activeBet: null,
   freeSpins: 0 
 };
 
-// ---------- AUDIO ENGINE (Membuat Suara Tanpa MP3) ----------
+// ---------- AUDIO ENGINE ----------
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
   const osc = audioCtx.createOscillator();
   const gainNode = audioCtx.createGain();
-  osc.connect(gainNode);
-  gainNode.connect(audioCtx.destination);
-
+  osc.connect(gainNode); gainNode.connect(audioCtx.destination);
   if (type === 'spin') {
     osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
@@ -47,15 +48,41 @@ function playSound(type) {
     gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
     osc.start(); osc.stop(audioCtx.currentTime + 0.2);
   } else if (type === 'win') {
-    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
-    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
-    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
-    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // C6
+    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3);
     gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
     gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
     osc.start(); osc.stop(audioCtx.currentTime + 0.6);
   }
 }
+
+// ---------- BET CONTROLS LOGIC ----------
+window.adjustBet = function(type, amount) {
+  const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
+  const input = document.getElementById(inputId);
+  let current = parseInt(input.value) || 0;
+  
+  if (amount === 'max') {
+    input.value = state.points;
+  } else {
+    let newValue = current + amount;
+    if (newValue < MIN_BET) newValue = MIN_BET; // Batas minimal
+    if (newValue > state.points) newValue = state.points; // Batas maksimal (saldo)
+    input.value = newValue;
+  }
+};
+
+window.multiplyBet = function(type, multiplier) {
+  const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
+  const input = document.getElementById(inputId);
+  let current = parseInt(input.value) || 0;
+  let newValue = Math.floor(current * multiplier);
+  if (newValue < MIN_BET) newValue = MIN_BET;
+  if (newValue > state.points) newValue = state.points;
+  input.value = newValue;
+};
 
 // ---------- DATABASE LOGIC ----------
 async function saveStateToCloud() {
@@ -89,7 +116,7 @@ async function loadUserData(uid, email) {
 async function playCoinFlip(pick) {
   const stake = parseInt(document.getElementById('coin-stake').value);
   const resultEl = document.getElementById('coin-result');
-  if (!stake || stake <= 0) return showToast('Masukkan taruhan!');
+  if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
   if (stake > state.points) return showToast('Poin tidak cukup!');
 
   resultEl.textContent = "Koin berputar...";
@@ -116,21 +143,20 @@ async function playCoinFlip(pick) {
 
     if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
     else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
-    document.getElementById('coin-stake').value = '';
   }, 1500);
 }
 
 // ---------- SLOT MACHINE PREMIUM LOGIC ----------
 const WILD = '🃏'; const SCATTER = '🎰';
-// Gambar Premium dari Internet (PNG transparan)
+// Menggunakan Twemoji CDN yang jauh lebih stabil dan tidak akan broken
 const IMAGES = {
-  '🍒': 'https://cdn-icons-png.flaticon.com/512/3145/3145858.png',
-  '🍋': 'https://cdn-icons-png.flaticon.com/512/3145/3145850.png',
-  '🔔': 'https://cdn-icons-png.flaticon.com/512/3145/3145854.png',
-  '💎': 'https://cdn-icons-png.flaticon.com/512/3145/3145856.png',
-  '7️⃣': 'https://cdn-icons-png.flaticon.com/512/3145/3145860.png',
-  '🃏': 'https://cdn-icons-png.flaticon.com/512/3131/3131527.png',
-  '🎰': 'https://cdn-icons-png.flaticon.com/512/9326/9326503.png'
+  '🍒': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f352.svg',
+  '🍋': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f34b.svg',
+  '🔔': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f514.svg',
+  '💎': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f48e.svg',
+  '7️⃣': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/0037-20e3.svg',
+  '🃏': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f0cf.svg',
+  '🎰': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f3b0.svg'
 };
 const SYMBOLS = Object.keys(IMAGES);
 const PAYOUTS = { '🍒': [1.5, 5, 15], '🍋': [2, 10, 25], '🔔': [3, 15, 50], '💎': [5, 25, 100], '7️⃣': [10, 50, 250], '🃏': [20, 100, 500] };
@@ -156,7 +182,7 @@ async function playSlot() {
     if (state.freeSpins === 0) document.getElementById('freespin-badge').style.display = 'none';
     resultEl.textContent = "FREE SPIN BERJALAN...";
   } else {
-    if (!stake || stake <= 0) return showToast('Masukkan taruhan!');
+    if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
     if (stake > state.points) return showToast('Poin tidak cukup!');
     state.points -= stake; 
   }
@@ -164,42 +190,34 @@ async function playSlot() {
   resultEl.style.color = "var(--gold)";
   const slotGrid = document.getElementById('slot-grid');
   
-  // ANIMASI SPIN (Simbol berjatuhan cepat)
   slotGrid.innerHTML = Array(15).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
   playSound('spin');
 
-  // Timer Animasi: 2 detik
   setTimeout(async () => {
     playSound('stop');
     const matrix = Array(15).fill(0).map(() => getRandomSymbol());
     
     slotGrid.innerHTML = matrix.map(sym => `<div class="slot-cell">${getSymbolHTML(sym)}</div>`).join('');
 
-    // Cek Scatter (Free Spins)
     const scatterCount = matrix.filter(s => s === SCATTER).length;
     let gotFreeSpins = false;
     if (scatterCount >= 3) { state.freeSpins += 10; gotFreeSpins = true; document.getElementById('freespin-badge').style.display = 'block'; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`; }
 
-    // Cek Kemenangan (Kiri ke Kanan)
     let totalWinMultiplier = 0; let winningLines = [];
     
     const checkLine = (indices) => {
       let lineSyms = indices.map(i => matrix[i]);
       if (lineSyms.includes(SCATTER)) return; 
-
       let baseSym = lineSyms.find(s => s !== WILD) || WILD; 
       let matchCount = 0;
-
       for (let i = 0; i < lineSyms.length; i++) {
         if (lineSyms[i] === baseSym || lineSyms[i] === WILD) matchCount++; else break;
       }
-
       if (matchCount >= 3) {
         let payoutArr = PAYOUTS[baseSym];
         if (payoutArr) {
           let multiplier = matchCount === 3 ? payoutArr[0] : matchCount === 4 ? payoutArr[1] : payoutArr[2];
-          totalWinMultiplier += multiplier;
-          winningLines.push({ indices: indices.slice(0, matchCount) });
+          totalWinMultiplier += multiplier; winningLines.push({ indices: indices.slice(0, matchCount) });
         }
       }
     };
@@ -208,10 +226,7 @@ async function playSlot() {
 
     if (totalWinMultiplier > 0) {
       playSound('win');
-      // Efek Highlight
-      winningLines.forEach(line => {
-        line.indices.forEach(idx => { slotGrid.children[idx].classList.add('win-glow'); });
-      });
+      winningLines.forEach(line => { line.indices.forEach(idx => { slotGrid.children[idx].classList.add('win-glow'); }); });
     }
 
     let payout = Math.floor(stake * totalWinMultiplier);
@@ -227,7 +242,6 @@ async function playSlot() {
     state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
     
     await saveStateToCloud(); renderStats(); renderGameHistory();
-    stakeInput.value = '';
   }, 2000);
 }
 
@@ -339,7 +353,7 @@ document.getElementById('slip-stake').addEventListener('input', (e) => {
 document.getElementById('btn-place-bet').addEventListener('click', async () => {
   if (!state.activeBet) return;
   const stake = parseInt(document.getElementById('slip-stake').value);
-  if (!stake || stake <= 0) return showToast('Masukkan poin valid!');
+  if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
   if (stake > state.points) return showToast('Poin tidak cukup!');
   state.points -= stake;
   state.predictions.push({ matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away, competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds, stake: stake, status: 'pending', createdAt: Date.now() });
