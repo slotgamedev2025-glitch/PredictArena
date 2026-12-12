@@ -97,7 +97,7 @@ async function saveStateToCloud() {
 
 async function loadUserData(uid, email) {
   state.uid = uid; state.email = email;
-  try {
+'7️⃣': 'https://cdn-icons-png.flaticon.com/512/3145/3145860.png',
     const doc = await db.collection('users').doc(uid).get();
     if (doc.exists) {
       const data = doc.data();
