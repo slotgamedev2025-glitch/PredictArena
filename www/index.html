@@ -88,11 +88,11 @@
 
       <!-- LEADERBOARD -->
       <section class="view" id="view-leaderboard">
-        <div class="empty-state">
-          <div class="empty-icon">♛</div>
-          <h3>Papan Peringkat</h3>
-          <p>Fitur peringkat global akan segera hadir.</p>
+        <div class="section-header" style="margin-top: 10px;">
+          <h2>Peringkat Global</h2>
+          <span class="section-tag">TOP 10</span>
         </div>
+        <div id="leaderboard-list" class="match-list"></div>
       </section>
 
       <!-- PROFILE -->
@@ -131,10 +131,11 @@
     </nav>
   </div>
 
-  <!-- FIREBASE SDK (Versi Compat agar mudah untuk HTML biasa) -->
+  <!-- FIREBASE SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
   
   <script src="js/app.js"></script>
 </body>
-            </html>
+          </html>
