@@ -6,6 +6,69 @@
   <meta name="theme-color" content="#0a0e1a">
   <title>Predict Arena</title>
   <link rel="stylesheet" href="css/style.css">
+  <style>
+    /* CSS PREMIUM SLOT */
+    .slot-machine-container {
+      background: radial-gradient(circle, #2a0a0a 0%, #0a0505 100%);
+      border: 3px solid #d4af37;
+      border-radius: 15px;
+      padding: 10px;
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.3), inset 0 0 15px rgba(0,0,0,1);
+      margin-bottom: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: #000;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid #444;
+    }
+    .slot-cell {
+      background: linear-gradient(180deg, #222 0%, #111 100%);
+      border: 1px solid #333;
+      border-radius: 5px;
+      aspect-ratio: 1/1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: inset 0 0 10px #000;
+    }
+    .slot-symbol img {
+      width: 80%;
+      height: 80%;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+    }
+    .slot-symbol {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+    }
+    .spin-anim {
+      animation: spinBlur 0.1s linear infinite;
+    }
+    @keyframes spinBlur {
+      0% { transform: translateY(0); opacity: 1; }
+      50% { transform: translateY(-10px); opacity: 0.5; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .win-glow {
+      border-color: #f5c542 !important;
+      box-shadow: 0 0 15px #f5c542 !important;
+      animation: pulseWin 0.5s infinite alternate;
+    }
+    @keyframes pulseWin {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+  </style>
 </head>
 <body>
 
@@ -14,12 +77,9 @@
     <div class="hero-card" style="margin-bottom: 0;">
       <h2 style="text-align: center; color: var(--gold); font-size: 24px; margin-bottom: 5px; font-weight: 800;">PREDICT ARENA</h2>
       <p style="text-align: center; color: var(--text-2); margin-bottom: 24px; font-size: 13px;">Masuk untuk mulai memprediksi dan kumpulkan poin.</p>
-      
       <div id="auth-error" style="color: #f87171; font-size: 12px; text-align: center; margin-bottom: 12px; display: none; background: rgba(239,68,68,0.1); padding: 8px; border-radius: 6px;"></div>
-
       <input type="email" id="auth-email" placeholder="Alamat Email" style="width: 100%; padding: 14px; margin-bottom: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit;">
       <input type="password" id="auth-password" placeholder="Password (min. 6 karakter)" style="width: 100%; padding: 14px; margin-bottom: 20px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit;">
-      
       <button id="btn-login" class="btn-predict home" style="width: 100%; padding: 14px; font-size: 14px; margin-bottom: 12px; border-radius: 10px;">MASUK (LOGIN)</button>
       <button id="btn-register" class="btn-predict draw" style="width: 100%; padding: 14px; font-size: 14px; border-radius: 10px;">DAFTAR AKUN BARU</button>
     </div>
@@ -60,33 +120,50 @@
         <div class="match-list" id="match-list"></div>
       </section>
 
-      <!-- GAMES (COIN FLIP) -->
+      <!-- GAMES HUB -->
       <section class="view" id="view-games">
-        <div class="section-header" style="margin-top: 10px;"><h2>Mini Games</h2><span class="section-tag" style="background: rgba(59,130,246,0.15); color: var(--blue-soft);">COIN FLIP</span></div>
+        <div class="section-header" style="margin-top: 10px;"><h2>Mini Games</h2><span class="section-tag" style="background: rgba(59,130,246,0.15); color: var(--blue-soft);">CASINO</span></div>
         
-        <div class="hero-card" style="text-align: center; padding: 30px 20px;">
-          <div style="font-size: 60px; margin-bottom: 10px;" id="coin-display">🪙</div>
-          <h3 style="margin-bottom: 20px; font-size: 18px;">Pilih Koin: HEADS atau TAILS</h3>
-          
-          <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-            <button id="btn-heads" class="btn-predict home" style="flex: 1; padding: 15px; font-size: 16px; font-weight: bold;">HEADS</button>
-            <button id="btn-tails" class="btn-predict away" style="flex: 1; padding: 15px; font-size: 16px; font-weight: bold;">TAILS</button>
+        <!-- COIN FLIP -->
+        <div class="hero-card" style="text-align: center; padding: 20px 15px; margin-bottom: 15px;">
+          <h3 style="margin-bottom: 15px; font-size: 16px;">Coin Flip</h3>
+          <div style="font-size: 40px; margin-bottom: 10px;" id="coin-display">🪙</div>
+          <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+            <button id="btn-heads" class="btn-predict home" style="flex: 1; padding: 10px; font-size: 14px; font-weight: bold;">HEADS</button>
+            <button id="btn-tails" class="btn-predict away" style="flex: 1; padding: 10px; font-size: 14px; font-weight: bold;">TAILS</button>
           </div>
-
-          <input type="number" id="coin-stake" placeholder="Jumlah Taruhan (Poin)" style="width: 100%; padding: 14px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: var(--gold); font-size: 16px; font-weight: bold; text-align: center; margin-bottom: 15px;">
-          
-          <div id="coin-result" style="font-size: 16px; font-weight: bold; margin-bottom: 15px; min-height: 24px;"></div>
+          <input type="number" id="coin-stake" placeholder="Taruhan Poin" style="width: 100%; padding: 10px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 8px; color: var(--gold); text-align: center; margin-bottom: 10px;">
+          <div id="coin-result" style="font-size: 13px; font-weight: bold; min-height: 20px;"></div>
         </div>
 
-        <div class="section-header" style="margin-top: 20px;"><h2>Riwayat Coin Flip</h2></div>
-        <div id="coin-history" class="match-list"></div>
+        <!-- SLOT MACHINE PREMIUM -->
+        <div class="slot-machine-container">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="font-size: 18px; color: var(--gold); text-shadow: 0 0 10px rgba(245,197,66,0.5); font-style: italic;">Golden Vegas</h3>
+            <div id="freespin-badge" style="display: none; background: var(--success); color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; box-shadow: 0 0 10px var(--success);">FREE SPINS: 0</div>
+          </div>
+          
+          <!-- Grid Slot 5x3 -->
+          <div class="slot-grid" id="slot-grid">
+            <!-- Diisi oleh JS (15 kotak) -->
+          </div>
+
+          <div style="margin-top: 15px; display: flex; gap: 5px; margin-bottom: 10px;">
+            <input type="number" id="slot-stake" placeholder="Taruhan" style="flex: 1; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 16px;">
+            <button id="btn-spin" class="btn-predict draw" style="flex: 1; padding: 12px; font-size: 18px; font-weight: bold; color: #fff; background: linear-gradient(to bottom, #f5c542, #b8860b); border: none; border-radius: 8px; text-shadow: 1px 1px 2px #000; box-shadow: 0 4px 0 #8b6508, 0 0 15px rgba(245,197,66,0.5);">SPIN!</button>
+          </div>
+          <div id="slot-result" style="font-size: 14px; font-weight: bold; min-height: 40px; margin-top: 5px; line-height: 1.2; text-align: center;"></div>
+        </div>
+
+        <div class="section-header" style="margin-top: 20px;"><h2>Riwayat Games</h2></div>
+        <div id="game-history" class="match-list"></div>
       </section>
 
       <!-- PREDICTIONS -->
       <section class="view" id="view-predictions">
         <div class="section-header" style="margin-top: 10px;"><h2>Riwayat Taruhan Bola</h2></div>
         <div id="history-list" class="match-list"></div>
-        <div class="empty-state" id="history-empty"><div class="empty-icon">⌖</div><h3>Belum Ada Taruhan</h3><p>Taruhan pertandingan di halaman Home untuk melihat riwayatmu di sini.</p></div>
+        <div class="empty-state" id="history-empty"><div class="empty-icon">⌖</div><h3>Belum Ada Taruhan</h3><p>Taruhan pertandingan di halaman Home.</p></div>
       </section>
 
       <!-- LEADERBOARD -->
@@ -129,7 +206,7 @@
     </nav>
   </div>
 
-  <!-- SLIP TARUHAN -->
+  <!-- SLIP TARUHAN BOLA -->
   <div id="bet-slip-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000;"></div>
   <div id="bet-slip" style="display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--bg-2); border-top: 2px solid var(--gold); border-radius: 20px 20px 0 0; padding: 20px; z-index: 1001; transform: translateY(100%); transition: transform 0.3s ease-in-out; box-shadow: 0 -10px 30px rgba(0,0,0,0.5);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
@@ -159,4 +236,4 @@
   
   <script src="js/app.js"></script>
 </body>
-  </html>
+        </html>
