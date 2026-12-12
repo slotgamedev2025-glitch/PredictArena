@@ -7,50 +7,70 @@
   <title>Predict Arena</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    /* CSS PREMIUM SLOT */
+    /* CSS PREMIUM SLOT (MENGGUNAKAN BACKGROUND AI) */
     .slot-machine-container {
-      background: radial-gradient(circle, #2a0a0a 0%, #0a0505 100%);
-      border: 3px solid #d4af37;
-      border-radius: 15px;
-      padding: 10px;
-      box-shadow: 0 0 25px rgba(212, 175, 55, 0.3), inset 0 0 15px rgba(0,0,0,1);
-      margin-bottom: 15px;
+      /* Memanggil gambar AI yang sudah diupload */
+      background: url('bg-slot.jpg') center/cover no-repeat;
       position: relative;
+      border: 4px solid #d4af37; /* Bingkai emas tebal */
+      border-radius: 15px;
+      padding: 15px;
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.5), inset 0 0 20px rgba(0,0,0,0.9);
+      margin-bottom: 15px;
       overflow: hidden;
     }
+    
+    /* Lapisan gelap transparan agar tulisan & simbol tetap terbaca jelas di atas gambar */
+    .slot-machine-container::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(10, 5, 20, 0.75); /* 75% gelap */
+      z-index: 1;
+    }
+    
+    /* Memastikan isi game (grid, tombol) ada di atas lapisan gelap */
+    .slot-machine-container > * {
+      position: relative;
+      z-index: 2;
+    }
+
     .slot-grid {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 5px;
-      background: #000;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.6); /* Latar kotak hitam agak transparan */
       padding: 8px;
       border-radius: 8px;
-      border: 1px solid #444;
+      border: 2px solid #d4af37; /* Border emas di dalam */
     }
+    
     .slot-cell {
-      background: linear-gradient(180deg, #222 0%, #111 100%);
-      border: 1px solid #333;
-      border-radius: 5px;
+      background: linear-gradient(180deg, #2a1a1a 0%, #110505 100%);
+      border: 1px solid #664422;
+      border-radius: 6px;
       aspect-ratio: 1/1;
       display: flex;
       justify-content: center;
       align-items: center;
-      box-shadow: inset 0 0 10px #000;
+      box-shadow: inset 0 0 10px #000, 0 2px 4px rgba(0,0,0,0.5);
     }
+    
     .slot-symbol img {
-      width: 80%;
-      height: 80%;
+      width: 85%;
+      height: 85%;
       object-fit: contain;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.8));
+      filter: drop-shadow(0 4px 3px rgba(0,0,0,0.8)) drop-shadow(0 0 5px rgba(255,215,0,0.3));
     }
+    
     .slot-symbol {
       width: 100%;
       height: 100%;
       display: flex;
       justify-content: center;
       align-items: center;
-      font-size: 24px;
     }
+
     .spin-anim {
       animation: spinBlur 0.1s linear infinite;
     }
@@ -91,7 +111,6 @@
     }
     .bet-btn:active { background: var(--gold); color: #000; }
     
-    /* Input Taruhan */
     .bet-input {
       width: 100%; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold);
       border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 18px;
@@ -162,7 +181,6 @@
             <button id="btn-tails" class="btn-predict away" style="flex: 1; padding: 10px; font-size: 14px; font-weight: bold;">TAILS</button>
           </div>
           
-          <!-- Bet Controls Coin Flip -->
           <input type="number" id="coin-stake" class="bet-input" placeholder="Taruhan Poin" value="100">
           <div class="bet-controls">
             <button class="bet-btn" onclick="adjustBet('coin', -100)">-100</button>
@@ -177,7 +195,7 @@
         <!-- SLOT MACHINE PREMIUM -->
         <div class="slot-machine-container">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <h3 style="font-size: 18px; color: var(--gold); text-shadow: 0 0 10px rgba(245,197,66,0.5); font-style: italic;">Golden Vegas</h3>
+            <h3 style="font-size: 18px; color: var(--gold); text-shadow: 0 0 10px rgba(0,0,0,0.8); font-style: italic;">Golden Vegas</h3>
             <div id="freespin-badge" style="display: none; background: var(--success); color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; box-shadow: 0 0 10px var(--success);">FREE SPINS: 0</div>
           </div>
           
@@ -186,7 +204,6 @@
             <!-- Diisi oleh JS -->
           </div>
 
-          <!-- Bet Controls Slot -->
           <input type="number" id="slot-stake" class="bet-input" placeholder="Taruhan" value="100" style="margin-top: 15px;">
           <div class="bet-controls">
             <button class="bet-btn" onclick="adjustBet('slot', -100)">-100</button>
