@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 9 (Coin Flip Game)
+// PREDICT ARENA — Tahap 13 (Premium Visuals, Sound, & Reel Spin)
 // ==========================================================
 
 const firebaseConfig = {
@@ -21,16 +21,48 @@ const API_URL = 'https://sportscore.com/api/widget/matches/?sport=football&limit
 const MOCK_ODDS = { home: 1.85, draw: 3.20, away: 2.40 };
 
 let state = {
-  uid: null, email: null, points: 1000, predictions: [], coinHistory: [], liveMatches: [], view: 'home',
-  activeBet: null 
+  uid: null, email: null, points: 1000, predictions: [], gameHistory: [], liveMatches: [], view: 'home',
+  activeBet: null,
+  freeSpins: 0 
 };
+
+// ---------- AUDIO ENGINE (Membuat Suara Tanpa MP3) ----------
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gainNode = audioCtx.createGain();
+  osc.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  if (type === 'spin') {
+    osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+  } else if (type === 'stop') {
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+  } else if (type === 'win') {
+    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2); // G5
+    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3); // C6
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+  }
+}
 
 // ---------- DATABASE LOGIC ----------
 async function saveStateToCloud() {
   if (!state.uid) return;
   try {
     await db.collection('users').doc(state.uid).set({
-      email: state.email, points: state.points, predictions: state.predictions, coinHistory: state.coinHistory,
+      email: state.email, points: state.points, predictions: state.predictions, gameHistory: state.gameHistory,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
   } catch (error) { console.error(error); }
@@ -44,28 +76,24 @@ async function loadUserData(uid, email) {
       const data = doc.data();
       state.points = data.points || 1000;
       state.predictions = data.predictions || [];
-      state.coinHistory = data.coinHistory || [];
+      state.gameHistory = data.gameHistory || [];
     } else {
-      state.points = 1000; state.predictions = []; state.coinHistory = [];
+      state.points = 1000; state.predictions = []; state.gameHistory = [];
       await saveStateToCloud();
     }
-    renderStats(); renderMatches(); renderHistory(); renderCoinHistory();
+    renderStats(); renderMatches(); renderHistory(); renderGameHistory();
   } catch (error) { console.error(error); }
 }
 
 // ---------- COIN FLIP LOGIC ----------
 async function playCoinFlip(pick) {
-  const stakeInput = document.getElementById('coin-stake');
-  const stake = parseInt(stakeInput.value);
+  const stake = parseInt(document.getElementById('coin-stake').value);
   const resultEl = document.getElementById('coin-result');
-
-  if (!stake || stake <= 0) return showToast('Masukkan jumlah taruhan!');
+  if (!stake || stake <= 0) return showToast('Masukkan taruhan!');
   if (stake > state.points) return showToast('Poin tidak cukup!');
 
   resultEl.textContent = "Koin berputar...";
-  resultEl.style.color = "var(--text-2)";
-
-  // Animasi sederhana
+  playSound('spin');
   let flips = 0;
   const flipInterval = setInterval(() => {
     document.getElementById('coin-display').textContent = flips % 2 === 0 ? "🪙" : "👑";
@@ -74,49 +102,145 @@ async function playCoinFlip(pick) {
 
   setTimeout(async () => {
     clearInterval(flipInterval);
-    
-    // Tentukan hasil acak
+    playSound('stop');
     const isHeads = Math.random() < 0.5;
     const result = isHeads ? 'heads' : 'tails';
     const won = (pick === result);
 
     document.getElementById('coin-display').textContent = isHeads ? "👑" : "🪙";
-
-    // Update saldo
     state.points -= stake;
-    if (won) state.points += (stake * 2);
+    if (won) { state.points += (stake * 2); playSound('win'); }
 
-    // Simpan riwayat
-    state.coinHistory.push({
-      pick: pick, result: result, stake: stake, won: won, createdAt: Date.now()
-    });
+    state.gameHistory.push({ type: 'CoinFlip', desc: `Pilih ${pick} | Hasil ${result}`, stake: stake, won: won, createdAt: Date.now() });
+    await saveStateToCloud(); renderStats(); renderGameHistory();
 
-    await saveStateToCloud();
-    renderStats();
-    renderCoinHistory();
-
-    if (won) {
-      resultEl.textContent = `MENANG! Koin muncul ${result.toUpperCase()}. +${stake} Poin`;
-      resultEl.style.color = "var(--success)";
-    } else {
-      resultEl.textContent = `KALAH. Koin muncul ${result.toUpperCase()}. -${stake} Poin`;
-      resultEl.style.color = "#f87171";
-    }
-    
-    stakeInput.value = '';
+    if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
+    else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
+    document.getElementById('coin-stake').value = '';
   }, 1500);
 }
 
-function renderCoinHistory() {
-  const list = document.getElementById('coin-history');
-  if (!list) return;
-  if (state.coinHistory.length === 0) { list.innerHTML = `<div class="empty-state"><p>Belum ada riwayat koin.</p></div>`; return; }
+// ---------- SLOT MACHINE PREMIUM LOGIC ----------
+const WILD = '🃏'; const SCATTER = '🎰';
+// Gambar Premium dari Internet (PNG transparan)
+const IMAGES = {
+  '🍒': 'https://cdn-icons-png.flaticon.com/512/3145/3145858.png',
+  '🍋': 'https://cdn-icons-png.flaticon.com/512/3145/3145850.png',
+  '🔔': 'https://cdn-icons-png.flaticon.com/512/3145/3145854.png',
+  '💎': 'https://cdn-icons-png.flaticon.com/512/3145/3145856.png',
+  '7️⃣': 'https://cdn-icons-png.flaticon.com/512/3145/3145860.png',
+  '🃏': 'https://cdn-icons-png.flaticon.com/512/3131/3131527.png',
+  '🎰': 'https://cdn-icons-png.flaticon.com/512/9326/9326503.png'
+};
+const SYMBOLS = Object.keys(IMAGES);
+const PAYOUTS = { '🍒': [1.5, 5, 15], '🍋': [2, 10, 25], '🔔': [3, 15, 50], '💎': [5, 25, 100], '7️⃣': [10, 50, 250], '🃏': [20, 100, 500] };
+
+function getRandomSymbol() {
+  const rand = Math.random();
+  if (rand < 0.04) return SCATTER; if (rand < 0.12) return WILD;
+  const normal = ['🍒', '🍋', '🔔', '💎', '7️⃣']; return normal[Math.floor(Math.random() * normal.length)];
+}
+
+function getSymbolHTML(sym) {
+  return `<div class="slot-symbol"><img src="${IMAGES[sym]}" alt="${sym}"></div>`;
+}
+
+async function playSlot() {
+  const resultEl = document.getElementById('slot-result');
+  const stakeInput = document.getElementById('slot-stake');
+  let stake = parseInt(stakeInput.value);
   
-  list.innerHTML = state.coinHistory.slice().reverse().map(hist => `
+  const isFreeSpin = state.freeSpins > 0;
+  if (isFreeSpin) {
+    state.freeSpins--; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`;
+    if (state.freeSpins === 0) document.getElementById('freespin-badge').style.display = 'none';
+    resultEl.textContent = "FREE SPIN BERJALAN...";
+  } else {
+    if (!stake || stake <= 0) return showToast('Masukkan taruhan!');
+    if (stake > state.points) return showToast('Poin tidak cukup!');
+    state.points -= stake; 
+  }
+
+  resultEl.style.color = "var(--gold)";
+  const slotGrid = document.getElementById('slot-grid');
+  
+  // ANIMASI SPIN (Simbol berjatuhan cepat)
+  slotGrid.innerHTML = Array(15).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
+  playSound('spin');
+
+  // Timer Animasi: 2 detik
+  setTimeout(async () => {
+    playSound('stop');
+    const matrix = Array(15).fill(0).map(() => getRandomSymbol());
+    
+    slotGrid.innerHTML = matrix.map(sym => `<div class="slot-cell">${getSymbolHTML(sym)}</div>`).join('');
+
+    // Cek Scatter (Free Spins)
+    const scatterCount = matrix.filter(s => s === SCATTER).length;
+    let gotFreeSpins = false;
+    if (scatterCount >= 3) { state.freeSpins += 10; gotFreeSpins = true; document.getElementById('freespin-badge').style.display = 'block'; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`; }
+
+    // Cek Kemenangan (Kiri ke Kanan)
+    let totalWinMultiplier = 0; let winningLines = [];
+    
+    const checkLine = (indices) => {
+      let lineSyms = indices.map(i => matrix[i]);
+      if (lineSyms.includes(SCATTER)) return; 
+
+      let baseSym = lineSyms.find(s => s !== WILD) || WILD; 
+      let matchCount = 0;
+
+      for (let i = 0; i < lineSyms.length; i++) {
+        if (lineSyms[i] === baseSym || lineSyms[i] === WILD) matchCount++; else break;
+      }
+
+      if (matchCount >= 3) {
+        let payoutArr = PAYOUTS[baseSym];
+        if (payoutArr) {
+          let multiplier = matchCount === 3 ? payoutArr[0] : matchCount === 4 ? payoutArr[1] : payoutArr[2];
+          totalWinMultiplier += multiplier;
+          winningLines.push({ indices: indices.slice(0, matchCount) });
+        }
+      }
+    };
+
+    checkLine([0, 1, 2, 3, 4]); checkLine([5, 6, 7, 8, 9]); checkLine([10, 11, 12, 13, 14]);
+
+    if (totalWinMultiplier > 0) {
+      playSound('win');
+      // Efek Highlight
+      winningLines.forEach(line => {
+        line.indices.forEach(idx => { slotGrid.children[idx].classList.add('win-glow'); });
+      });
+    }
+
+    let payout = Math.floor(stake * totalWinMultiplier);
+    if (totalWinMultiplier > 0) {
+      state.points += payout;
+      resultEl.innerHTML = `🎉 <strong style="color:var(--success);">MENANG!</strong><br>+${payout} Poin`;
+    } else {
+      resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`;
+    }
+
+    if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
+
+    state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
+    
+    await saveStateToCloud(); renderStats(); renderGameHistory();
+    stakeInput.value = '';
+  }, 2000);
+}
+
+function renderGameHistory() {
+  const list = document.getElementById('game-history');
+  if (!list) return;
+  if (state.gameHistory.length === 0) { list.innerHTML = `<div class="empty-state"><p>Belum ada riwayat game.</p></div>`; return; }
+  
+  list.innerHTML = state.gameHistory.slice().reverse().map(hist => `
     <div class="match-card" style="padding: 12px; display: flex; justify-content: space-between; align-items: center; border-left-color: ${hist.won ? 'var(--success)' : '#f87171'};">
       <div>
-        <div style="font-size: 12px; font-weight: bold; color: ${hist.won ? 'var(--success)' : '#f87171'};">${hist.won ? 'MENANG' : 'KALAH'}</div>
-        <div style="font-size: 11px; color: var(--text-2);">Pilih: ${hist.pick.toUpperCase()} | Hasil: ${hist.result.toUpperCase()}</div>
+        <div style="font-size: 12px; font-weight: bold; color: ${hist.won ? 'var(--success)' : '#f87171'};">${hist.type} - ${hist.won ? 'MENANG' : 'KALAH'}</div>
+        <div style="font-size: 11px; color: var(--text-2);">${hist.desc}</div>
       </div>
       <div style="font-weight: bold; font-size: 13px; color: ${hist.won ? 'var(--gold)' : 'var(--text-3)'};">
         ${hist.won ? '+' : '-'}${hist.stake} Poin
@@ -125,11 +249,10 @@ function renderCoinHistory() {
   `).join('');
 }
 
-// ---------- LEADERBOARD & ADMIN (Sama seperti sebelumnya) ----------
+// ---------- LEADERBOARD & ADMIN ----------
 async function loadLeaderboard() {
   const list = document.getElementById('leaderboard-list');
-  if (!list) return;
-  list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
+  if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
   try {
     const snapshot = await db.collection('users').orderBy('points', 'desc').limit(10).get();
     if (snapshot.empty) { list.innerHTML = `<div class="empty-state"><p>Belum ada pemain.</p></div>`; return; }
@@ -138,10 +261,7 @@ async function loadLeaderboard() {
       const data = doc.data(); const isMe = doc.id === state.uid;
       const bgColor = isMe ? 'rgba(245,197,66,0.1)' : 'var(--bg-2)';
       html += `<div class="match-card" style="background: ${bgColor}; border-color: ${isMe ? 'var(--gold)' : 'var(--border)'}; display: flex; justify-content: space-between; align-items: center; padding: 14px;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="font-weight: 800; font-size: 16px; color: ${rank <= 3 ? 'var(--gold)' : 'var(--text-2)'}; width: 20px;">#${rank}</div>
-            <div style="font-size: 12px; font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${data.email.split('@')[0]}</div>
-          </div>
+          <div style="display: flex; align-items: center; gap: 12px;"><div style="font-weight: 800; font-size: 16px; color: ${rank <= 3 ? 'var(--gold)' : 'var(--text-2)'}; width: 20px;">#${rank}</div><div style="font-size: 12px; font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${data.email.split('@')[0]}</div></div>
           <div style="font-weight: 800; color: var(--success); font-size: 14px;">${data.points.toLocaleString('id-ID')}</div>
         </div>`;
       rank++;
@@ -152,8 +272,7 @@ async function loadLeaderboard() {
 
 async function loadAdminBets() {
   const list = document.getElementById('admin-bets-list');
-  if (!list) return;
-  list.innerHTML = `<div class="empty-state"><p>Memuat taruhan...</p></div>`;
+  if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat taruhan...</p></div>`;
   try {
     const snapshot = await db.collection('users').get();
     let html = '';
@@ -165,10 +284,7 @@ async function loadAdminBets() {
             html += `<div class="match-card" style="border-left-color: var(--gold); margin-bottom: 10px;">
                 <div class="match-meta"><span class="match-league">${user.email}</span><span style="color: var(--gold);">PENDING</span></div>
                 <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">${pred.home} vs ${pred.away}</div>
-                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 12px;">
-                  <span>Pilihan: <strong style="color:var(--blue-soft);">${pred.pick.toUpperCase()} @ ${pred.odds}</strong></span>
-                  <span>Taruhan: <strong style="color:var(--gold);">${pred.stake} Poin</strong></span>
-                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 12px;"><span>Pilihan: <strong style="color:var(--blue-soft);">${pred.pick.toUpperCase()} @ ${pred.odds}</strong></span><span>Taruhan: <strong style="color:var(--gold);">${pred.stake} Poin</strong></span></div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                   <button onclick="settleBet('${doc.id}', ${index}, 'won')" style="padding: 8px; background: rgba(34,197,94,0.2); border: 1px solid var(--success); color: var(--success); border-radius: 6px; font-weight: bold; cursor: pointer;">MENANG</button>
                   <button onclick="settleBet('${doc.id}', ${index}, 'lost')" style="padding: 8px; background: rgba(239,68,68,0.2); border: 1px solid #f87171; color: #f87171; border-radius: 6px; font-weight: bold; cursor: pointer;">KALAH</button>
@@ -184,52 +300,34 @@ async function loadAdminBets() {
 
 window.settleBet = async function(uid, betIndex, outcome) {
   try {
-    const userRef = db.collection('users').doc(uid);
-    const doc = await userRef.get();
-    if (!doc.exists) return;
-    const data = doc.data();
-    const bet = data.predictions[betIndex];
+    const userRef = db.collection('users').doc(uid); const doc = await userRef.get();
+    if (!doc.exists) return; const data = doc.data(); const bet = data.predictions[betIndex];
     if (bet.status !== 'pending') return;
-
-    let newPoints = data.points;
-    if (outcome === 'won') newPoints += Math.floor(bet.stake * bet.odds);
-
+    let newPoints = data.points; if (outcome === 'won') newPoints += Math.floor(bet.stake * bet.odds);
     data.predictions[betIndex].status = outcome;
     await userRef.update({ points: newPoints, predictions: data.predictions });
-    
-    showToast(`Taruhan berhasil di-settle!`);
-    loadAdminBets();
+    showToast(`Taruhan di-settle!`); loadAdminBets();
     if (uid === state.uid) loadUserData(state.uid, state.email);
   } catch (error) { console.error(error); }
 }
 
-// ---------- LOGIKA SLIP TARUHAN BOLA ----------
+// ---------- LOGIKA TARUHAN BOLA & UI ----------
 function openBetSlip(matchId, pick, matchIndex) {
-  const match = state.liveMatches[matchIndex];
-  if (!match) return;
+  const match = state.liveMatches[matchIndex]; if (!match) return;
   if (state.predictions.find(p => p.matchId === matchId)) return showToast('Kamu sudah bertaruh.');
-  const odds = MOCK_ODDS[pick];
-  state.activeBet = { matchId, match, pick, odds };
-  
+  const odds = MOCK_ODDS[pick]; state.activeBet = { matchId, match, pick, odds };
   document.getElementById('slip-match-name').textContent = `${match.home} vs ${match.away}`;
   document.getElementById('slip-pick-name').textContent = pick.toUpperCase();
   document.getElementById('slip-odds').textContent = odds.toFixed(2);
-  document.getElementById('slip-stake').value = '';
-  document.getElementById('slip-payout').textContent = '0 Poin';
+  document.getElementById('slip-stake').value = ''; document.getElementById('slip-payout').textContent = '0 Poin';
   document.getElementById('bet-slip-overlay').style.display = 'block';
-  const slip = document.getElementById('bet-slip');
-  slip.style.display = 'block';
+  const slip = document.getElementById('bet-slip'); slip.style.display = 'block';
   setTimeout(() => { slip.style.transform = 'translateY(0)'; }, 10);
 }
 
 function closeBetSlip() {
-  const slip = document.getElementById('bet-slip');
-  slip.style.transform = 'translateY(100%)';
-  setTimeout(() => {
-    slip.style.display = 'none';
-    document.getElementById('bet-slip-overlay').style.display = 'none';
-    state.activeBet = null;
-  }, 300);
+  const slip = document.getElementById('bet-slip'); slip.style.transform = 'translateY(100%)';
+  setTimeout(() => { slip.style.display = 'none'; document.getElementById('bet-slip-overlay').style.display = 'none'; state.activeBet = null; }, 300);
 }
 
 document.getElementById('slip-stake').addEventListener('input', (e) => {
@@ -243,63 +341,43 @@ document.getElementById('btn-place-bet').addEventListener('click', async () => {
   const stake = parseInt(document.getElementById('slip-stake').value);
   if (!stake || stake <= 0) return showToast('Masukkan poin valid!');
   if (stake > state.points) return showToast('Poin tidak cukup!');
-
   state.points -= stake;
-  state.predictions.push({
-    matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away,
-    competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds,
-    stake: stake, status: 'pending', createdAt: Date.now()
-  });
-
-  await saveStateToCloud();
-  renderStats(); renderMatches(); closeBetSlip();
-  showToast(`Taruhan ${stake} Poin berhasil!`);
+  state.predictions.push({ matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away, competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds, stake: stake, status: 'pending', createdAt: Date.now() });
+  await saveStateToCloud(); renderStats(); renderMatches(); closeBetSlip(); showToast(`Taruhan ${stake} Poin berhasil!`);
 });
 
-// ---------- LOGIKA AUTENTIKASI & RENDER ----------
 function showAuthError(msg) { const el = document.getElementById('auth-error'); el.textContent = msg; el.style.display = 'block'; }
-
 document.getElementById('btn-login').addEventListener('click', () => {
   const email = document.getElementById('auth-email').value; const pass = document.getElementById('auth-password').value;
   if (!email || !pass) return showAuthError('Wajib diisi!');
   auth.signInWithEmailAndPassword(email, pass).catch(err => showAuthError("Gagal: " + err.message));
 });
-
 document.getElementById('btn-register').addEventListener('click', () => {
   const email = document.getElementById('auth-email').value; const pass = document.getElementById('auth-password').value;
   if (!email || !pass) return showAuthError('Wajib diisi!');
   if (pass.length < 6) return showAuthError('Password min. 6 karakter!');
   auth.createUserWithEmailAndPassword(email, pass).catch(err => showAuthError("Gagal: " + err.message));
 });
-
 document.getElementById('btn-logout').addEventListener('click', () => { if(confirm('Keluar?')) auth.signOut(); });
 
 auth.onAuthStateChanged(user => {
   if (user) {
-    document.getElementById('auth-screen').style.display = 'none';
-    document.getElementById('main-app').style.display = 'block';
-    document.getElementById('profile-email').textContent = user.email;
-    loadUserData(user.uid, user.email);
-    fetchLiveMatches();
+    document.getElementById('auth-screen').style.display = 'none'; document.getElementById('main-app').style.display = 'block';
+    document.getElementById('profile-email').textContent = user.email; loadUserData(user.uid, user.email); fetchLiveMatches();
     document.getElementById('nav-admin').style.display = (user.email === ADMIN_EMAIL) ? 'flex' : 'none';
   } else {
-    document.getElementById('auth-screen').style.display = 'flex';
-    document.getElementById('main-app').style.display = 'none';
-    document.getElementById('auth-password').value = '';
-    document.getElementById('auth-error').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex'; document.getElementById('main-app').style.display = 'none';
+    document.getElementById('auth-password').value = ''; document.getElementById('auth-error').style.display = 'none';
   }
 });
 
 function formatTime(isoString) { try { return new Date(isoString).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return ''; } }
-
 function renderMatchCard(match, index) {
-  const matchId = `api_${index}`;
-  const isPredicted = state.predictions.some(p => p.matchId === matchId);
+  const matchId = `api_${index}`; const isPredicted = state.predictions.some(p => p.matchId === matchId);
   let scoreDisplay = (match.home_score !== null && match.away_score !== null) ? `<div style="font-size: 20px; font-weight: 800; color: var(--gold); margin: 8px 0;">${match.home_score} - ${match.away_score}</div>` : `<div class="vs">VS</div>`;
   let statusBadge = `<span style="color: var(--blue-soft);">${formatTime(match.time) || 'UPCOMING'}</span>`;
   const homeName = match.home.length > 15 ? match.home.substring(0, 12) + '...' : match.home;
   const awayName = match.away.length > 15 ? match.away.substring(0, 12) + '...' : match.away;
-
   return `
     <div class="match-card" data-id="${matchId}">
       <div class="match-meta"><span class="match-league">${match.competition || 'Football'}</span>${statusBadge}</div>
@@ -309,42 +387,33 @@ function renderMatchCard(match, index) {
         <div class="team"><div class="team-badge">${match.away.substring(0,3).toUpperCase()}</div><div class="team-name">${awayName}</div></div>
       </div>
       <div class="match-actions">
-        ${isPredicted 
-          ? `<button class="btn-predict" style="grid-column: span 3; color: var(--text-3); background: transparent; border: 1px dashed var(--text-3);" disabled>✓ SUDAH DIPASANG</button>`
-          : `<button class="btn-predict home" data-action="predict" data-id="${matchId}" data-pick="home" data-index="${index}">HOME <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.home}</span></button>
-             <button class="btn-predict draw" data-action="predict" data-id="${matchId}" data-pick="draw" data-index="${index}">DRAW <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.draw}</span></button>
-             <button class="btn-predict away" data-action="predict" data-id="${matchId}" data-pick="away" data-index="${index}">AWAY <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.away}</span></button>`
-        }
+        ${isPredicted ? `<button class="btn-predict" style="grid-column: span 3; color: var(--text-3); background: transparent; border: 1px dashed var(--text-3);" disabled>✓ SUDAH DIPASANG</button>` :
+          `<button class="btn-predict home" data-action="predict" data-id="${matchId}" data-pick="home" data-index="${index}">HOME <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.home}</span></button>
+           <button class="btn-predict draw" data-action="predict" data-id="${matchId}" data-pick="draw" data-index="${index}">DRAW <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.draw}</span></button>
+           <button class="btn-predict away" data-action="predict" data-id="${matchId}" data-pick="away" data-index="${index}">AWAY <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.away}</span></button>`}
       </div>
     </div>`;
 }
-
 function renderMatches() {
-  const list = document.getElementById('match-list');
-  if (!list) return;
+  const list = document.getElementById('match-list'); if (!list) return;
   if (!state.liveMatches || state.liveMatches.length === 0) { list.innerHTML = `<div class="empty-state"><p>Saat ini tidak ada jadwal.</p></div>`; return; }
   list.innerHTML = state.liveMatches.map(renderMatchCard).join('');
 }
-
 async function fetchLiveMatches() {
-  try {
-    const res = await fetch(API_URL); const data = await res.json();
+  try { const res = await fetch(API_URL); const data = await res.json();
     if (data && data.matches) { state.liveMatches = data.matches.map(m => ({ ...m, status: 'notstarted' })); renderMatches(); }
   } catch (error) { console.error(error); }
 }
-
 function renderStats() {
   const formatted = state.points.toLocaleString('id-ID');
   if (document.getElementById('stat-points')) document.getElementById('stat-points').textContent = formatted;
   if (document.getElementById('header-points')) document.getElementById('header-points').textContent = formatted;
-  if (document.getElementById('stat-predictions')) document.getElementById('stat-predictions').textContent = state.predictions.length + state.coinHistory.length;
+  if (document.getElementById('stat-predictions')) document.getElementById('stat-predictions').textContent = state.predictions.length;
   if (document.getElementById('profile-points')) document.getElementById('profile-points').textContent = formatted;
-  if (document.getElementById('profile-preds')) document.getElementById('profile-preds').textContent = state.predictions.length + state.coinHistory.length;
+  if (document.getElementById('profile-preds')) document.getElementById('profile-preds').textContent = state.predictions.length + state.gameHistory.length;
 }
-
 function renderHistory() {
-  const historyList = document.getElementById('history-list');
-  const emptyState = document.getElementById('history-empty');
+  const historyList = document.getElementById('history-list'); const emptyState = document.getElementById('history-empty');
   if (!historyList || !emptyState) return;
   if (state.predictions.length === 0) { historyList.innerHTML = ''; emptyState.style.display = 'block'; } 
   else {
@@ -353,33 +422,23 @@ function renderHistory() {
       let badgeColor = 'var(--gold)'; let badgeBg = 'rgba(245,197,66,0.15)';
       if (pred.status === 'won') { badgeColor = 'var(--success)'; badgeBg = 'rgba(34,197,94,0.15)'; }
       if (pred.status === 'lost') { badgeColor = '#f87171'; badgeBg = 'rgba(239,68,68,0.15)'; }
-      return `
-      <div class="match-card" style="padding: 16px;">
+      return `<div class="match-card" style="padding: 16px;">
         <div class="match-meta"><span class="match-league">${pred.competition || 'Football'}</span><span style="color: ${badgeColor}; font-weight: bold;">${pred.status.toUpperCase()}</span></div>
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-          <div style="font-weight: 600;">${pred.home} vs ${pred.away}</div>
-          <div style="font-size: 11px; background: ${badgeBg}; color: ${badgeColor}; padding: 4px 8px; border-radius: 4px;">${pred.pick.toUpperCase()} @ ${pred.odds}</div>
-        </div>
-        <div style="font-size: 12px; color: var(--text-2); margin-top: 8px;">Taruhan: <strong style="color: var(--text-1);">${pred.stake} Poin</strong></div>
-      </div>`;
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;"><div style="font-weight: 600;">${pred.home} vs ${pred.away}</div><div style="font-size: 11px; background: ${badgeBg}; color: ${badgeColor}; padding: 4px 8px; border-radius: 4px;">${pred.pick.toUpperCase()} @ ${pred.odds}</div></div>
+        <div style="font-size: 12px; color: var(--text-2); margin-top: 8px;">Taruhan: <strong style="color: var(--text-1);">${pred.stake} Poin</strong></div></div>`;
     }).join('');
   }
 }
-
 function switchView(target) {
   state.view = target;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   if (document.getElementById('view-' + target)) document.getElementById('view-' + target).classList.add('active');
   if (document.querySelector(`.nav-item[data-target="${target}"]`)) document.querySelector(`.nav-item[data-target="${target}"]`).classList.add('active');
-  
-  if (target === 'predictions') renderHistory();
-  if (target === 'leaderboard') loadLeaderboard();
-  if (target === 'admin') loadAdminBets();
-  if (target === 'games') renderCoinHistory();
+  if (target === 'predictions') renderHistory(); if (target === 'leaderboard') loadLeaderboard();
+  if (target === 'admin') loadAdminBets(); if (target === 'games') renderGameHistory();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
 let toastTimer = null;
 function showToast(message) {
   let toast = document.querySelector('.toast');
@@ -387,23 +446,16 @@ function showToast(message) {
   toast.textContent = message; toast.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
 }
-
 function bindEvents() {
   document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.target)));
   document.getElementById('btn-close-slip').addEventListener('click', closeBetSlip);
   document.getElementById('bet-slip-overlay').addEventListener('click', closeBetSlip);
-  
-  // Event Coin Flip
   document.getElementById('btn-heads').addEventListener('click', () => playCoinFlip('heads'));
   document.getElementById('btn-tails').addEventListener('click', () => playCoinFlip('tails'));
-
+  document.getElementById('btn-spin').addEventListener('click', playSlot);
   document.body.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action="predict"]');
     if (btn && !btn.disabled) openBetSlip(btn.dataset.id, btn.dataset.pick, parseInt(btn.dataset.index));
   });
 }
-
-document.addEventListener('DOMContentLoaded', () => {
-  bindEvents();
-  setInterval(fetchLiveMatches, 30000); 
-});
+document.addEventListener('DOMContentLoaded', () => { bindEvents(); setInterval(fetchLiveMatches, 30000); });
