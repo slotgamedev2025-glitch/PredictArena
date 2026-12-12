@@ -17,13 +17,11 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 const API_URL = 'https://sportscore.com/api/widget/matches/?sport=football&limit=10';
-
-// Odds Tiruan (Karena API gratis belum ada odds)
 const MOCK_ODDS = { home: 1.85, draw: 3.20, away: 2.40 };
 
 let state = {
   uid: null, email: null, points: 1000, predictions: [], liveMatches: [], view: 'home',
-  activeBet: null // Menyimpan data slip taruhan sementara
+  activeBet: null 
 };
 
 // ---------- DATABASE LOGIC ----------
@@ -31,17 +29,14 @@ async function saveStateToCloud() {
   if (!state.uid) return;
   try {
     await db.collection('users').doc(state.uid).set({
-      email: state.email,
-      points: state.points,
-      predictions: state.predictions,
+      email: state.email, points: state.points, predictions: state.predictions,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true });
-  } catch (error) { console.error("Gagal simpan ke cloud:", error); }
+  } catch (error) { console.error(error); }
 }
 
 async function loadUserData(uid, email) {
-  state.uid = uid;
-  state.email = email;
+  state.uid = uid; state.email = email;
   try {
     const doc = await db.collection('users').doc(uid).get();
     if (doc.exists) {
@@ -49,12 +44,11 @@ async function loadUserData(uid, email) {
       state.points = data.points || 1000;
       state.predictions = data.predictions || [];
     } else {
-      state.points = 1000;
-      state.predictions = [];
+      state.points = 1000; state.predictions = [];
       await saveStateToCloud();
     }
     renderStats(); renderMatches(); renderHistory();
-  } catch (error) { console.error("Gagal load data:", error); }
+  } catch (error) { console.error(error); }
 }
 
 // ---------- LEADERBOARD ----------
@@ -62,17 +56,14 @@ async function loadLeaderboard() {
   const list = document.getElementById('leaderboard-list');
   if (!list) return;
   list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
-
   try {
     const snapshot = await db.collection('users').orderBy('points', 'desc').limit(10).get();
     if (snapshot.empty) { list.innerHTML = `<div class="empty-state"><p>Belum ada pemain.</p></div>`; return; }
-
     let html = ''; let rank = 1;
     snapshot.forEach(doc => {
       const data = doc.data(); const isMe = doc.id === state.uid;
       const bgColor = isMe ? 'rgba(245,197,66,0.1)' : 'var(--bg-2)';
-      html += `
-        <div class="match-card" style="background: ${bgColor}; border-color: ${isMe ? 'var(--gold)' : 'var(--border)'}; display: flex; justify-content: space-between; align-items: center; padding: 14px;">
+      html += `<div class="match-card" style="background: ${bgColor}; border-color: ${isMe ? 'var(--gold)' : 'var(--border)'}; display: flex; justify-content: space-between; align-items: center; padding: 14px;">
           <div style="display: flex; align-items: center; gap: 12px;">
             <div style="font-weight: 800; font-size: 16px; color: ${rank <= 3 ? 'var(--gold)' : 'var(--text-2)'}; width: 20px;">#${rank}</div>
             <div style="font-size: 12px; font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${data.email.split('@')[0]}</div>
@@ -89,7 +80,6 @@ async function loadLeaderboard() {
 function openBetSlip(matchId, pick, matchIndex) {
   const match = state.liveMatches[matchIndex];
   if (!match) return;
-  
   if (state.predictions.find(p => p.matchId === matchId)) return showToast('Kamu sudah bertaruh di pertandingan ini.');
 
   const odds = MOCK_ODDS[pick];
@@ -123,36 +113,24 @@ document.getElementById('slip-stake').addEventListener('input', (e) => {
   if (state.activeBet && stake > 0) {
     const potential = Math.floor(stake * state.activeBet.odds);
     payoutEl.textContent = `+${potential.toLocaleString('id-ID')} Poin`;
-  } else {
-    payoutEl.textContent = '0 Poin';
-  }
+  } else { payoutEl.textContent = '0 Poin'; }
 });
 
 document.getElementById('btn-place-bet').addEventListener('click', async () => {
   if (!state.activeBet) return;
   const stake = parseInt(document.getElementById('slip-stake').value);
-  
   if (!stake || stake <= 0) return showToast('Masukkan jumlah poin yang valid!');
   if (stake > state.points) return showToast('Poin kamu tidak cukup!');
 
   state.points -= stake;
-  
   state.predictions.push({
-    matchId: state.activeBet.matchId,
-    home: state.activeBet.match.home,
-    away: state.activeBet.match.away,
-    competition: state.activeBet.match.competition,
-    pick: state.activeBet.pick,
-    odds: state.activeBet.odds,
-    stake: stake,
-    status: 'pending', // status: pending, won, lost
-    createdAt: Date.now()
+    matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away,
+    competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds,
+    stake: stake, status: 'pending', createdAt: Date.now()
   });
 
   await saveStateToCloud();
-  renderStats();
-  renderMatches();
-  closeBetSlip();
+  renderStats(); renderMatches(); closeBetSlip();
   showToast(`Taruhan ${stake} Poin berhasil dipasang!`);
 });
 
@@ -203,11 +181,7 @@ function renderMatchCard(match, index) {
     ? `<div style="font-size: 20px; font-weight: 800; color: var(--gold); margin: 8px 0;">${match.home_score} - ${match.away_score}</div>` 
     : `<div class="vs">VS</div>`;
 
-  let statusBadge = '';
-  if (match.status === 'live') statusBadge = `<span style="color: var(--success); font-weight: bold; animation: pulse 1.5s infinite;">● ${match.status_text.toUpperCase()}</span>`;
-  else if (match.status === 'finished') statusBadge = `<span style="color: var(--text-3);">SELESAI</span>`;
-  else statusBadge = `<span style="color: var(--blue-soft);">${formatTime(match.time) || 'UPCOMING'}</span>`;
-
+  let statusBadge = `<span style="color: var(--blue-soft);">${formatTime(match.time) || 'UPCOMING'}</span>`;
   const homeName = match.home.length > 15 ? match.home.substring(0, 12) + '...' : match.home;
   const awayName = match.away.length > 15 ? match.away.substring(0, 12) + '...' : match.away;
 
@@ -222,9 +196,9 @@ function renderMatchCard(match, index) {
       <div class="match-actions">
         ${isPredicted 
           ? `<button class="btn-predict" style="grid-column: span 3; color: var(--text-3); background: transparent; border: 1px dashed var(--text-3);" disabled>✓ SUDAH DIPASANG</button>`
-          : `<button class="btn-predict home" data-action="predict" data-id="${matchId}" data-pick="home" data-index="${index}" ${match.status !== 'notstarted' ? 'disabled style="opacity:0.5;"' : ''}>HOME <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.home}</span></button>
-             <button class="btn-predict draw" data-action="predict" data-id="${matchId}" data-pick="draw" data-index="${index}" ${match.status !== 'notstarted' ? 'disabled style="opacity:0.5;"' : ''}>DRAW <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.draw}</span></button>
-             <button class="btn-predict away" data-action="predict" data-id="${matchId}" data-pick="away" data-index="${index}" ${match.status !== 'notstarted' ? 'disabled style="opacity:0.5;"' : ''}>AWAY <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.away}</span></button>`
+          : `<button class="btn-predict home" data-action="predict" data-id="${matchId}" data-pick="home" data-index="${index}">HOME <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.home}</span></button>
+             <button class="btn-predict draw" data-action="predict" data-id="${matchId}" data-pick="draw" data-index="${index}">DRAW <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.draw}</span></button>
+             <button class="btn-predict away" data-action="predict" data-id="${matchId}" data-pick="away" data-index="${index}">AWAY <br><span style="font-size:10px; color:var(--text-2);">${MOCK_ODDS.away}</span></button>`
         }
       </div>
     </div>`;
@@ -240,7 +214,11 @@ function renderMatches() {
 async function fetchLiveMatches() {
   try {
     const res = await fetch(API_URL); const data = await res.json();
-    if (data && data.matches) { state.liveMatches = data.matches; renderMatches(); }
+    if (data && data.matches) { 
+      // TRIK: Paksa status menjadi notstarted agar tombol bisa diklik untuk tes
+      state.liveMatches = data.matches.map(m => ({ ...m, status: 'notstarted' })); 
+      renderMatches(); 
+    }
   } catch (error) { console.error(error); }
 }
 
@@ -302,7 +280,6 @@ function bindEvents() {
   document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.target)));
   document.getElementById('btn-close-slip').addEventListener('click', closeBetSlip);
   document.getElementById('bet-slip-overlay').addEventListener('click', closeBetSlip);
-
   document.body.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action="predict"]');
     if (btn && !btn.disabled) {
