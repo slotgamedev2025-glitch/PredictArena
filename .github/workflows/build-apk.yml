@@ -28,6 +28,10 @@ jobs:
         with:
           packages: 'platform-tools'
 
+      # LANGKAH BARU 1: Gunakan Gradle Cache agar tidak download ulang terus-menerus
+      - name: Setup Gradle (with caching)
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install npm dependencies
         run: npm install
 
@@ -36,6 +40,19 @@ jobs:
 
       - name: Sync Capacitor
         run: npx cap sync android
+
+      # LANGKAH BARU 2: Gunakan Google Mirror jika Maven Central limit
+      - name: Configure Gradle Mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/mirror.gradle
+          allprojects {
+              repositories {
+                  maven { url 'https://maven.google.com' }
+                  mavenCentral()
+              }
+          }
+          EOF
 
       - name: Build Debug APK
         run: |
