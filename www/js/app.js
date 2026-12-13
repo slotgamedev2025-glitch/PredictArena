@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 18 (Advanced Auth & UI)
+// PREDICT ARENA — Tahap 19 (Custom 3D Assets)
 // ==========================================================
 
 const firebaseConfig = {
@@ -26,7 +26,7 @@ let state = {
   activeBet: null, freeSpins: 0 
 };
 
-// ---------- UI AUTH (TAB & TOGGLE PASSWORD) ----------
+// ---------- UI AUTH ----------
 window.switchAuthTab = function(type) {
   document.getElementById('auth-error').style.display = 'none';
   if (type === 'login') {
@@ -54,14 +54,11 @@ function showAuthError(msg) {
   el.style.display = 'block'; 
 }
 
-// ---------- LOGIKA AUTENTIKASI (FIREBASE) ----------
 document.getElementById('btn-login').addEventListener('click', () => {
   const email = document.getElementById('login-email').value;
   const pass = document.getElementById('login-password').value;
   if (!email || !pass) return showAuthError('Email dan Password wajib diisi!');
-  
-  auth.signInWithEmailAndPassword(email, pass)
-    .catch(err => showAuthError("Gagal masuk: " + err.message));
+  auth.signInWithEmailAndPassword(email, pass).catch(err => showAuthError("Gagal masuk: " + err.message));
 });
 
 document.getElementById('btn-register').addEventListener('click', async () => {
@@ -72,32 +69,20 @@ document.getElementById('btn-register').addEventListener('click', async () => {
   const confirm = document.getElementById('reg-confirm').value;
   const terms = document.getElementById('reg-terms').checked;
 
-  // Validasi
   if (!name || !email || !phone || !pass || !confirm) return showAuthError('Semua kolom wajib diisi!');
   if (pass !== confirm) return showAuthError('Konfirmasi password tidak cocok!');
   if (pass.length < 6) return showAuthError('Password minimal 6 karakter!');
   if (!terms) return showAuthError('Kamu harus menyetujui Syarat & Ketentuan!');
 
   try {
-    // 1. Daftarkan ke Firebase Auth
     const userCredential = await auth.createUserWithEmailAndPassword(email, pass);
     const user = userCredential.user;
-
-    // 2. Simpan data tambahan (Nama & HP) ke Firestore
     await db.collection('users').doc(user.uid).set({
-      email: email,
-      fullName: name,
-      phone: phone,
-      points: 1000,
-      predictions: [],
-      gameHistory: [],
+      email: email, fullName: name, phone: phone, points: 1000,
+      predictions: [], gameHistory: [],
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-
-    // Aplikasi akan otomatis login dan pindah layar karena onAuthStateChanged
-  } catch (error) {
-    showAuthError("Gagal daftar: " + error.message);
-  }
+  } catch (error) { showAuthError("Gagal daftar: " + error.message); }
 });
 
 document.getElementById('btn-logout').addEventListener('click', () => { if(confirm('Keluar?')) auth.signOut(); });
@@ -106,15 +91,12 @@ auth.onAuthStateChanged(user => {
   if (user) {
     document.getElementById('auth-screen').style.display = 'none'; document.getElementById('main-app').style.display = 'block';
     document.getElementById('profile-email').textContent = user.email; 
-    loadUserData(user.uid, user.email); 
-    fetchLiveMatches();
+    loadUserData(user.uid, user.email); fetchLiveMatches();
     document.getElementById('nav-admin').style.display = (user.email === ADMIN_EMAIL) ? 'flex' : 'none';
   } else {
     document.getElementById('auth-screen').style.display = 'flex'; document.getElementById('main-app').style.display = 'none';
-    document.getElementById('login-password').value = '';
-    document.getElementById('reg-password').value = '';
-    document.getElementById('reg-confirm').value = '';
-    document.getElementById('auth-error').style.display = 'none';
+    document.getElementById('login-password').value = ''; document.getElementById('reg-password').value = '';
+    document.getElementById('reg-confirm').value = ''; document.getElementById('auth-error').style.display = 'none';
   }
 });
 
@@ -122,8 +104,7 @@ auth.onAuthStateChanged(user => {
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gainNode = audioCtx.createGain();
+  const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
   osc.connect(gainNode); gainNode.connect(audioCtx.destination);
   if (type === 'spin') {
     osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
@@ -200,27 +181,18 @@ async function loadUserData(uid, email) {
 document.getElementById('btn-add-balance').addEventListener('click', async () => {
   const targetEmail = document.getElementById('admin-email').value.trim();
   const amount = parseInt(document.getElementById('admin-amount').value);
-
   if (!targetEmail || !amount || amount <= 0) return showToast('Email dan Jumlah Poin tidak valid!');
-
   try {
     const snapshot = await db.collection('users').where('email', '==', targetEmail).get();
-    if (snapshot.empty) return showToast('Pemain dengan email tersebut tidak ditemukan!');
-
-    let updated = false;
+    if (snapshot.empty) return showToast('Pemain tidak ditemukan!');
     snapshot.forEach(async (doc) => {
       const currentPoints = doc.data().points || 1000;
       await db.collection('users').doc(doc.id).update({ points: currentPoints + amount });
-      updated = true;
     });
-
-    if (updated) {
-      showToast(`Berhasil menambahkan ${amount} Poin ke ${targetEmail}`);
-      document.getElementById('admin-email').value = '';
-      document.getElementById('admin-amount').value = '';
-      if (targetEmail === state.email) loadUserData(state.uid, state.email);
-    }
-  } catch (error) { console.error(error); showToast('Gagal memproses data.'); }
+    showToast(`Berhasil menambahkan ${amount} Poin ke ${targetEmail}`);
+    document.getElementById('admin-email').value = ''; document.getElementById('admin-amount').value = '';
+    if (targetEmail === state.email) loadUserData(state.uid, state.email);
+  } catch (error) { console.error(error); }
 });
 
 // ---------- COIN FLIP ----------
@@ -233,47 +205,63 @@ async function playCoinFlip(pick) {
   resultEl.textContent = "Koin berputar..."; playSound('spin');
   let flips = 0;
   const flipInterval = setInterval(() => {
-    document.getElementById('coin-display').textContent = flips % 2 === 0 ? "🪙" : "👑";
-    flips++;
+    document.getElementById('coin-display').textContent = flips % 2 === 0 ? "🪙" : "👑"; flips++;
   }, 100);
 
   setTimeout(async () => {
     clearInterval(flipInterval); playSound('stop');
-    const isHeads = Math.random() < 0.5;
-    const result = isHeads ? 'heads' : 'tails';
-    const won = (pick === result);
-
+    const isHeads = Math.random() < 0.5; const result = isHeads ? 'heads' : 'tails'; const won = (pick === result);
     document.getElementById('coin-display').textContent = isHeads ? "👑" : "🪙";
     state.points -= stake;
     if (won) { state.points += (stake * 2); playSound('win'); }
-
     state.gameHistory.push({ type: 'CoinFlip', desc: `Pilih ${pick} | Hasil ${result}`, stake: stake, won: won, createdAt: Date.now() });
     await saveStateToCloud(); renderStats();
-
     if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
     else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
   }, 1500);
 }
 
-// ---------- SLOT MACHINE ----------
-const WILD = '🃏'; const SCATTER = '🎰';
+// ---------- SLOT MACHINE (CUSTOM IMAGES) ----------
+const WILD = 'WILD'; const SCATTER = 'SCATTER';
+
 const IMAGES = {
-  '🍒': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f352.svg',
-  '🍋': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f34b.svg',
-  '🔔': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f514.svg',
-  '💎': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f48e.svg',
-  '7️⃣': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/0037-20e3.svg',
-  '🃏': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f0cf.svg',
-  '🎰': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f3b0.svg'
+  'SCATTER': 'assets/scatter.png',
+  'WILD': 'assets/wild.png',
+  'SKULL': 'assets/skull.png',
+  'GUITAR': 'assets/guitar.png',
+  'DRINK': 'assets/drink.png',
+  'MARACAS': 'assets/maracas.png',
+  'A': 'assets/letter_a.png',
+  'K': 'assets/letter_k.png',
+  'Q': 'assets/letter_q.png',
+  'J': 'assets/letter_j.png',
+  '10': 'assets/number_10.png'
 };
-const PAYOUTS = { '🍒': [1.5, 5, 15], '🍋': [2, 10, 25], '🔔': [3, 15, 50], '💎': [5, 25, 100], '7️⃣': [10, 50, 250], '🃏': [20, 100, 500] };
+
+const PAYOUTS = { 
+  'SKULL': [5, 20, 100], 
+  'GUITAR': [3, 15, 50], 
+  'DRINK': [2, 10, 25], 
+  'MARACAS': [2, 8, 20], 
+  'A': [1.5, 5, 15],
+  'K': [1.2, 4, 12],
+  'Q': [1, 3, 10],
+  'J': [0.8, 2.5, 8],
+  '10': [0.5, 2, 5],
+  'WILD': [10, 50, 200] 
+};
 
 function getRandomSymbol() {
   const rand = Math.random();
-  if (rand < 0.04) return SCATTER; if (rand < 0.12) return WILD;
-  const normal = ['🍒', '🍋', '🔔', '💎', '7️⃣']; return normal[Math.floor(Math.random() * normal.length)];
+  if (rand < 0.04) return SCATTER;
+  if (rand < 0.10) return WILD;
+  const normal = ['SKULL', 'GUITAR', 'DRINK', 'MARACAS', 'A', 'K', 'Q', 'J', '10']; 
+  return normal[Math.floor(Math.random() * normal.length)];
 }
-function getSymbolHTML(sym) { return `<div class="slot-symbol"><img src="${IMAGES[sym]}" alt="${sym}"></div>`; }
+
+function getSymbolHTML(sym) { 
+  return `<div class="slot-symbol"><img src="${IMAGES[sym]}" alt="${sym}"></div>`; 
+}
 
 async function playSlot() {
   const resultEl = document.getElementById('slot-result');
@@ -291,8 +279,7 @@ async function playSlot() {
     state.points -= stake; 
   }
 
-  resultEl.style.color = "var(--gold)";
-  resultEl.textContent = "Memutar...";
+  resultEl.style.color = "var(--gold)"; resultEl.textContent = "Memutar...";
   const slotGrid = document.getElementById('slot-grid');
   slotGrid.innerHTML = Array(15).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
   
@@ -345,10 +332,8 @@ async function playSlot() {
     if (totalWinMultiplier > 0) { 
       state.points += payout; 
       resultEl.innerHTML = `🎉 <strong style="color:var(--success);">MENANG!</strong><br>+${payout} Poin`; 
-      const floatText = document.createElement('div');
-      floatText.className = 'floating-win'; floatText.innerText = `+${payout}`;
-      document.getElementById('slot-machine-box').appendChild(floatText);
-      setTimeout(() => floatText.remove(), 1500);
+      const floatText = document.createElement('div'); floatText.className = 'floating-win'; floatText.innerText = `+${payout}`;
+      document.getElementById('slot-machine-box').appendChild(floatText); setTimeout(() => floatText.remove(), 1500);
     } else { resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; }
     if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
 
