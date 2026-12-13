@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 16 (Admin Add Balance)
+// PREDICT ARENA — Tahap 17 (Staggered Reels & Floating Text)
 // ==========================================================
 
 const firebaseConfig = {
@@ -126,8 +126,6 @@ document.getElementById('btn-add-balance').addEventListener('click', async () =>
       showToast(`Berhasil menambahkan ${amount} Poin ke ${targetEmail}`);
       document.getElementById('admin-email').value = '';
       document.getElementById('admin-amount').value = '';
-      
-      // Jika admin menambah saldo untuk dirinya sendiri, refresh data
       if (targetEmail === state.email) loadUserData(state.uid, state.email);
     }
   } catch (error) { console.error(error); showToast('Gagal memproses data.'); }
@@ -165,7 +163,7 @@ async function playCoinFlip(pick) {
   }, 1500);
 }
 
-// ---------- SLOT MACHINE ----------
+// ---------- SLOT MACHINE (STAGGERED REELS) ----------
 const WILD = '🃏'; const SCATTER = '🎰';
 const IMAGES = {
   '🍒': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f352.svg',
@@ -202,14 +200,31 @@ async function playSlot() {
   }
 
   resultEl.style.color = "var(--gold)";
+  resultEl.textContent = "Memutar...";
   const slotGrid = document.getElementById('slot-grid');
   slotGrid.innerHTML = Array(15).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
-  playSound('spin');
+  
+  // Mainkan suara spin berulang-ulang selama animasi
+  const spinSoundInterval = setInterval(() => playSound('spin'), 200);
 
+  const matrix = Array(15).fill(0).map(() => getRandomSymbol());
+
+  // ANIMASI STAGGERED REELS (Berhenti per kolom)
+  for (let col = 0; col < 5; col++) {
+    setTimeout(() => {
+      // Ganti 3 kotak di kolom ini dengan hasil final
+      for (let row = 0; row < 3; row++) {
+        const idx = col + (row * 5);
+        slotGrid.children[idx].classList.remove('spin-anim');
+        slotGrid.children[idx].innerHTML = getSymbolHTML(matrix[idx]);
+      }
+      playSound('stop'); // Bunyi "tik" setiap kolom berhenti
+    }, col * 250); // Jeda 250ms antar kolom
+  }
+
+  // Tunggu semua kolom berhenti, lalu hitung kemenangan
   setTimeout(async () => {
-    playSound('stop');
-    const matrix = Array(15).fill(0).map(() => getRandomSymbol());
-    slotGrid.innerHTML = matrix.map(sym => `<div class="slot-cell">${getSymbolHTML(sym)}</div>`).join('');
+    clearInterval(spinSoundInterval);
 
     const scatterCount = matrix.filter(s => s === SCATTER).length;
     let gotFreeSpins = false;
@@ -240,13 +255,25 @@ async function playSlot() {
     }
 
     let payout = Math.floor(stake * totalWinMultiplier);
-    if (totalWinMultiplier > 0) { state.points += payout; resultEl.innerHTML = `🎉 <strong style="color:var(--success);">MENANG!</strong><br>+${payout} Poin`; }
-    else { resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; }
+    if (totalWinMultiplier > 0) { 
+      state.points += payout; 
+      resultEl.innerHTML = `🎉 <strong style="color:var(--success);">MENANG!</strong><br>+${payout} Poin`; 
+      
+      // EFEK FLOATING WIN TEXT
+      const floatText = document.createElement('div');
+      floatText.className = 'floating-win';
+      floatText.innerText = `+${payout}`;
+      document.getElementById('slot-machine-box').appendChild(floatText);
+      setTimeout(() => floatText.remove(), 1500);
+
+    } else { 
+      resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; 
+    }
     if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
 
     state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
     await saveStateToCloud(); renderStats();
-  }, 2000);
+  }, (5 * 250) + 300); // Total waktu animasi kolom + jeda
 }
 
 // ---------- LEADERBOARD & ADMIN BETS ----------
