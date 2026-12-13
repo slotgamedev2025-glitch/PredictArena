@@ -4,78 +4,57 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0a0e1a">
-  <title>Predict Arena</title>
+  <title>Predict Arena - Wild Bandito</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
     /* CSS WILD BANDITO PREMIUM */
     .slot-machine-container {
       background: url('bandito.jpg') center/cover no-repeat;
-      position: relative; 
-      border: none; 
-      border-radius: 15px; 
-      padding: 15px;
-      box-shadow: 0 0 30px rgba(0,0,0,0.8); 
-      margin-bottom: 15px; 
-      overflow: hidden;
-      aspect-ratio: 9 / 16;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
+      position: relative; border: none; border-radius: 15px; padding: 15px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.8); margin-bottom: 15px; overflow: hidden;
+      aspect-ratio: 9 / 16; display: flex; flex-direction: column; justify-content: center;
     }
-    
-    .slot-machine-container::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0, 0, 0, 0.2); 
-      z-index: 1;
-    }
-    
+    .slot-machine-container::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.3); z-index: 1; }
     .slot-machine-container > * { position: relative; z-index: 2; }
 
-    .game-title-overlay {
-      text-align: center;
-      margin-bottom: 10px;
-      margin-top: -10px;
-    }
-    .game-title-overlay h2 {
-      color: #fff;
-      text-shadow: 0 0 10px #f5c542, 0 2px 4px #000;
-      font-size: 20px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      margin: 0;
-    }
+    .game-title-overlay { text-align: center; margin-bottom: 10px; margin-top: -10px; }
+    .game-title-overlay h2 { color: #fff; text-shadow: 0 0 10px #f5c542, 0 2px 4px #000; font-size: 20px; font-weight: 900; letter-spacing: 2px; margin: 0; }
 
-    /* Grid 5x4 Transparan */
+    /* Grid 5x4 */
     .slot-grid { 
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; 
-      background: rgba(0, 0, 0, 0.3); 
-      padding: 4px; 
-      border-radius: 8px; 
-      border: 1px solid rgba(212, 175, 55, 0.5); 
+      background: rgba(0, 0, 0, 0.4); padding: 4px; border-radius: 8px; 
+      border: 1px solid rgba(212, 175, 55, 0.5); position: relative; 
     }
     .slot-cell { 
-      background: rgba(0, 0, 0, 0.6); 
-      border: 1px solid rgba(255, 255, 255, 0.1); 
-      border-radius: 4px; 
-      display: flex; justify-content: center; align-items: center; 
-      box-shadow: inset 0 0 10px #000; aspect-ratio: 1/1;
+      background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); 
+      border-radius: 4px; display: flex; justify-content: center; align-items: center; 
+      box-shadow: inset 0 0 10px #000; aspect-ratio: 1/1; position: relative; overflow: hidden;
     }
     .slot-symbol img { width: 90%; height: 90%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.8)); }
     .slot-symbol { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
 
-    /* Animasi */
-    .spin-anim { animation: spinBlur 0.1s linear infinite; }
-    @keyframes spinBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-5px); opacity: 0.5; } 100% { transform: translateY(0); opacity: 1; } }
-    .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; animation: pulseWin 0.5s infinite alternate; z-index: 10; position: relative;}
-    @keyframes pulseWin { from { transform: scale(1); } to { transform: scale(1.1); } }
+    /* Golden Frame Effect */
+    .slot-cell.golden { border: 2px solid #f5c542; box-shadow: inset 0 0 15px #f5c542, 0 0 10px #f5c542; }
+    .slot-cell.golden::after { content: "✨"; position: absolute; top: -5px; right: -5px; font-size: 12px; }
+
+    /* Animasi Jatuh & Meledak */
+    .spin-anim { animation: dropIn 0.3s ease-out forwards; }
+    @keyframes dropIn { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    
+    .explode-anim { animation: explode 0.3s ease-in forwards; }
+    @keyframes explode { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
+    
+    .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; z-index: 10; }
 
     /* Bottom Control Bar */
-    .bottom-controls { display: flex; gap: 8px; margin-top: 15px; align-items: stretch; background: rgba(0, 0, 0, 0.7); padding: 8px; border-radius: 10px; border: 1px solid #d4af37;}
+    .bottom-controls { display: flex; gap: 8px; margin-top: 15px; align-items: stretch; background: rgba(0, 0, 0, 0.8); padding: 8px; border-radius: 10px; border: 1px solid #d4af37;}
     .bet-display { flex: 1; display: flex; flex-direction: column; justify-content: space-between;}
     .bet-display span { font-size: 10px; color: #d4af37; text-align: center; display: block; }
     .bet-display input { width: 100%; background: transparent; border: none; color: #fff; font-size: 16px; font-weight: bold; text-align: center; outline: none; }
     .bet-btns { display: flex; gap: 2px; margin-top: 2px; }
     .bet-btns button { flex: 1; background: #d4af37; color: #000; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; padding: 4px 0; font-size: 14px;}
+    .bet-btns button:disabled, .max-bet-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     
     .max-bet-btn { background: linear-gradient(to bottom, #555, #222); color: #fff; border: 1px solid #777; border-radius: 8px; font-weight: bold; padding: 0 10px; font-size: 11px; cursor: pointer; }
     
@@ -85,6 +64,16 @@
       text-shadow: 1px 1px 2px #000; box-shadow: 0 4px 0 #14532d; cursor: pointer;
     }
     .spin-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #14532d; }
+    .spin-btn:disabled { filter: grayscale(1); transform: none; box-shadow: 0 4px 0 #14532d; cursor: not-allowed; }
+
+    /* Free Spin Overlay */
+    #freespin-badge {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.9); border: 3px solid #f5c542; padding: 20px; border-radius: 15px;
+      text-align: center; display: none; z-index: 100; box-shadow: 0 0 30px #f5c542; width: 80%;
+    }
+    #freespin-badge h3 { color: #f5c542; font-size: 24px; margin-bottom: 10px; text-shadow: 2px 2px 4px #000; }
+    #freespin-badge p { color: #fff; font-size: 16px; font-weight: bold; margin: 0; }
 
     /* UI Lainnya */
     .admin-input { width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; color: white; font-family: inherit; }
@@ -197,6 +186,13 @@
             <h2>WILD BANDITO</h2>
           </div>
           
+          <!-- Free Spin Badge Overlay -->
+          <div id="freespin-badge">
+            <h3>FREE SPINS!</h3>
+            <p id="freespin-text">Sisa: 0</p>
+            <p id="freespin-multiplier" style="color: var(--success); font-size: 20px; margin-top: 5px;">x1</p>
+          </div>
+
           <div class="slot-grid" id="slot-grid"></div>
           
           <div class="bottom-controls">
@@ -204,11 +200,11 @@
               <span>TOTAL BET</span>
               <input type="number" id="slot-stake" value="100" readonly>
               <div class="bet-btns">
-                <button onclick="adjustBet('slot', -100)">-</button>
-                <button onclick="adjustBet('slot', 100)">+</button>
+                <button id="btn-bet-minus" onclick="adjustBet('slot', -100)">-</button>
+                <button id="btn-bet-plus" onclick="adjustBet('slot', 100)">+</button>
               </div>
             </div>
-            <button class="max-bet-btn" onclick="adjustBet('slot', 'max')">MAX<br>BET</button>
+            <button id="btn-max-bet" class="max-bet-btn" onclick="adjustBet('slot', 'max')">MAX<br>BET</button>
             <button id="btn-spin" class="spin-btn">SPIN</button>
           </div>
           <div id="slot-result" style="font-size: 14px; font-weight: bold; min-height: 20px; margin-top: 10px; line-height: 1.2; text-align: center; z-index: 2; position: relative;"></div>
@@ -291,4 +287,4 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
   <script src="js/app.js"></script>
 </body>
-  </html>
+          </html>
