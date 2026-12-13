@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 17 (Staggered Reels & Floating Text)
+// PREDICT ARENA — Tahap 18 (Advanced Auth & UI)
 // ==========================================================
 
 const firebaseConfig = {
@@ -25,6 +25,98 @@ let state = {
   uid: null, email: null, points: 1000, predictions: [], gameHistory: [], liveMatches: [], view: 'home',
   activeBet: null, freeSpins: 0 
 };
+
+// ---------- UI AUTH (TAB & TOGGLE PASSWORD) ----------
+window.switchAuthTab = function(type) {
+  document.getElementById('auth-error').style.display = 'none';
+  if (type === 'login') {
+    document.getElementById('tab-login').classList.add('active');
+    document.getElementById('tab-register').classList.remove('active');
+    document.getElementById('form-login').style.display = 'block';
+    document.getElementById('form-register').style.display = 'none';
+  } else {
+    document.getElementById('tab-register').classList.add('active');
+    document.getElementById('tab-login').classList.remove('active');
+    document.getElementById('form-register').style.display = 'block';
+    document.getElementById('form-login').style.display = 'none';
+  }
+}
+
+window.togglePassword = function(inputId) {
+  const input = document.getElementById(inputId);
+  if (input.type === "password") { input.type = "text"; } 
+  else { input.type = "password"; }
+}
+
+function showAuthError(msg) { 
+  const el = document.getElementById('auth-error'); 
+  el.textContent = msg; 
+  el.style.display = 'block'; 
+}
+
+// ---------- LOGIKA AUTENTIKASI (FIREBASE) ----------
+document.getElementById('btn-login').addEventListener('click', () => {
+  const email = document.getElementById('login-email').value;
+  const pass = document.getElementById('login-password').value;
+  if (!email || !pass) return showAuthError('Email dan Password wajib diisi!');
+  
+  auth.signInWithEmailAndPassword(email, pass)
+    .catch(err => showAuthError("Gagal masuk: " + err.message));
+});
+
+document.getElementById('btn-register').addEventListener('click', async () => {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim();
+  const pass = document.getElementById('reg-password').value;
+  const confirm = document.getElementById('reg-confirm').value;
+  const terms = document.getElementById('reg-terms').checked;
+
+  // Validasi
+  if (!name || !email || !phone || !pass || !confirm) return showAuthError('Semua kolom wajib diisi!');
+  if (pass !== confirm) return showAuthError('Konfirmasi password tidak cocok!');
+  if (pass.length < 6) return showAuthError('Password minimal 6 karakter!');
+  if (!terms) return showAuthError('Kamu harus menyetujui Syarat & Ketentuan!');
+
+  try {
+    // 1. Daftarkan ke Firebase Auth
+    const userCredential = await auth.createUserWithEmailAndPassword(email, pass);
+    const user = userCredential.user;
+
+    // 2. Simpan data tambahan (Nama & HP) ke Firestore
+    await db.collection('users').doc(user.uid).set({
+      email: email,
+      fullName: name,
+      phone: phone,
+      points: 1000,
+      predictions: [],
+      gameHistory: [],
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Aplikasi akan otomatis login dan pindah layar karena onAuthStateChanged
+  } catch (error) {
+    showAuthError("Gagal daftar: " + error.message);
+  }
+});
+
+document.getElementById('btn-logout').addEventListener('click', () => { if(confirm('Keluar?')) auth.signOut(); });
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    document.getElementById('auth-screen').style.display = 'none'; document.getElementById('main-app').style.display = 'block';
+    document.getElementById('profile-email').textContent = user.email; 
+    loadUserData(user.uid, user.email); 
+    fetchLiveMatches();
+    document.getElementById('nav-admin').style.display = (user.email === ADMIN_EMAIL) ? 'flex' : 'none';
+  } else {
+    document.getElementById('auth-screen').style.display = 'flex'; document.getElementById('main-app').style.display = 'none';
+    document.getElementById('login-password').value = '';
+    document.getElementById('reg-password').value = '';
+    document.getElementById('reg-confirm').value = '';
+    document.getElementById('auth-error').style.display = 'none';
+  }
+});
 
 // ---------- AUDIO ENGINE ----------
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -163,7 +255,7 @@ async function playCoinFlip(pick) {
   }, 1500);
 }
 
-// ---------- SLOT MACHINE (STAGGERED REELS) ----------
+// ---------- SLOT MACHINE ----------
 const WILD = '🃏'; const SCATTER = '🎰';
 const IMAGES = {
   '🍒': 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f352.svg',
@@ -204,25 +296,20 @@ async function playSlot() {
   const slotGrid = document.getElementById('slot-grid');
   slotGrid.innerHTML = Array(15).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
   
-  // Mainkan suara spin berulang-ulang selama animasi
   const spinSoundInterval = setInterval(() => playSound('spin'), 200);
-
   const matrix = Array(15).fill(0).map(() => getRandomSymbol());
 
-  // ANIMASI STAGGERED REELS (Berhenti per kolom)
   for (let col = 0; col < 5; col++) {
     setTimeout(() => {
-      // Ganti 3 kotak di kolom ini dengan hasil final
       for (let row = 0; row < 3; row++) {
         const idx = col + (row * 5);
         slotGrid.children[idx].classList.remove('spin-anim');
         slotGrid.children[idx].innerHTML = getSymbolHTML(matrix[idx]);
       }
-      playSound('stop'); // Bunyi "tik" setiap kolom berhenti
-    }, col * 250); // Jeda 250ms antar kolom
+      playSound('stop');
+    }, col * 250);
   }
 
-  // Tunggu semua kolom berhenti, lalu hitung kemenangan
   setTimeout(async () => {
     clearInterval(spinSoundInterval);
 
@@ -258,22 +345,16 @@ async function playSlot() {
     if (totalWinMultiplier > 0) { 
       state.points += payout; 
       resultEl.innerHTML = `🎉 <strong style="color:var(--success);">MENANG!</strong><br>+${payout} Poin`; 
-      
-      // EFEK FLOATING WIN TEXT
       const floatText = document.createElement('div');
-      floatText.className = 'floating-win';
-      floatText.innerText = `+${payout}`;
+      floatText.className = 'floating-win'; floatText.innerText = `+${payout}`;
       document.getElementById('slot-machine-box').appendChild(floatText);
       setTimeout(() => floatText.remove(), 1500);
-
-    } else { 
-      resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; 
-    }
+    } else { resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; }
     if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
 
     state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
     await saveStateToCloud(); renderStats();
-  }, (5 * 250) + 300); // Total waktu animasi kolom + jeda
+  }, (5 * 250) + 300);
 }
 
 // ---------- LEADERBOARD & ADMIN BETS ----------
@@ -371,37 +452,7 @@ document.getElementById('btn-place-bet').addEventListener('click', async () => {
   await saveStateToCloud(); renderStats(); renderMatches(); closeBetSlip(); showToast(`Taruhan ${stake} Poin berhasil!`);
 });
 
-// ---------- AUTH & RENDER ----------
-function showAuthError(msg) { const el = document.getElementById('auth-error'); el.textContent = msg; el.style.display = 'block'; }
-
-document.getElementById('btn-login').addEventListener('click', () => {
-  const email = document.getElementById('auth-email').value; const pass = document.getElementById('auth-password').value;
-  if (!email || !pass) return showAuthError('Email dan Password wajib diisi!');
-  auth.signInWithEmailAndPassword(email, pass).catch(err => showAuthError("Gagal masuk: " + err.message));
-});
-
-document.getElementById('btn-register').addEventListener('click', () => {
-  const email = document.getElementById('auth-email').value; const pass = document.getElementById('auth-password').value;
-  if (!email || !pass) return showAuthError('Email dan Password wajib diisi!');
-  if (pass.length < 6) return showAuthError('Password minimal 6 karakter!');
-  auth.createUserWithEmailAndPassword(email, pass).catch(err => showAuthError("Gagal daftar: " + err.message));
-});
-
-document.getElementById('btn-logout').addEventListener('click', () => { if(confirm('Keluar?')) auth.signOut(); });
-
-auth.onAuthStateChanged(user => {
-  if (user) {
-    document.getElementById('auth-screen').style.display = 'none'; document.getElementById('main-app').style.display = 'block';
-    document.getElementById('profile-email').textContent = user.email; loadUserData(user.uid, user.email); fetchLiveMatches();
-    document.getElementById('nav-admin').style.display = (user.email === ADMIN_EMAIL) ? 'flex' : 'none';
-  } else {
-    document.getElementById('auth-screen').style.display = 'flex'; document.getElementById('main-app').style.display = 'none';
-    document.getElementById('auth-password').value = ''; document.getElementById('auth-error').style.display = 'none';
-  }
-});
-
 function formatTime(isoString) { try { return new Date(isoString).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return ''; } }
-
 function renderMatchCard(match, index) {
   const matchId = `api_${index}`; const isPredicted = state.predictions.some(p => p.matchId === matchId);
   let scoreDisplay = (match.home_score !== null && match.away_score !== null) ? `<div style="font-size: 20px; font-weight: 800; color: var(--gold); margin: 8px 0;">${match.home_score} - ${match.away_score}</div>` : `<div class="vs">VS</div>`;
