@@ -1,5 +1,6 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 21 (Wild Bandito 5x4)
+// PREDICT ARENA — Tahap 22 (Wild Bandito Full Mechanics)
+// Tumble, Cascading, Golden Frame, Multiplier, Auto Free Spins
 // ==========================================================
 
 const firebaseConfig = {
@@ -23,9 +24,15 @@ const MIN_BET = 100;
 
 let state = {
   uid: null, email: null, points: 1000, predictions: [], gameHistory: [], liveMatches: [], view: 'home',
-  activeBet: null, freeSpins: 0 
+  activeBet: null, 
+  // State Game Slot
+  isSpinning: false,
+  isFreeSpin: false,
+  freeSpinsLeft: 0,
+  currentBet: 100
 };
 
+// --- LOGIKA UI AUTH & DATABASE ---
 window.switchAuthTab = function(type) {
   document.getElementById('auth-error').style.display = 'none';
   if (type === 'login') {
@@ -80,43 +87,6 @@ auth.onAuthStateChanged(user => {
   }
 });
 
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
-  osc.connect(gainNode); gainNode.connect(audioCtx.destination);
-  if (type === 'spin') {
-    osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
-    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-  } else if (type === 'stop') {
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
-  } else if (type === 'win') {
-    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
-    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
-    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3);
-    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
-  }
-}
-
-window.adjustBet = function(type, amount) {
-  const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
-  const input = document.getElementById(inputId);
-  let current = parseInt(input.value) || 0;
-  if (amount === 'max') { input.value = state.points; } 
-  else {
-    let newValue = current + amount;
-    if (newValue < MIN_BET) newValue = MIN_BET;
-    if (newValue > state.points) newValue = state.points;
-    input.value = newValue;
-  }
-};
-
 async function saveStateToCloud() {
   if (!state.uid) return;
   try {
@@ -144,6 +114,21 @@ async function loadUserData(uid, email) {
   } catch (error) { console.error(error); }
 }
 
+// --- LOGIKA TARUHAN & BET CONTROLS ---
+window.adjustBet = function(type, amount) {
+  if (state.isSpinning || state.isFreeSpin) return; // Lock UI
+  const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
+  const input = document.getElementById(inputId);
+  let current = parseInt(input.value) || 0;
+  if (amount === 'max') { input.value = state.points; } 
+  else {
+    let newValue = current + amount;
+    if (newValue < MIN_BET) newValue = MIN_BET;
+    if (newValue > state.points) newValue = state.points;
+    input.value = newValue;
+  }
+}
+
 document.getElementById('btn-add-balance').addEventListener('click', async () => {
   const targetEmail = document.getElementById('admin-email').value.trim();
   const amount = parseInt(document.getElementById('admin-amount').value);
@@ -161,30 +146,8 @@ document.getElementById('btn-add-balance').addEventListener('click', async () =>
   } catch (error) { console.error(error); }
 });
 
-async function playCoinFlip(pick) {
-  const stake = parseInt(document.getElementById('coin-stake').value);
-  const resultEl = document.getElementById('coin-result');
-  if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
-  if (stake > state.points) return showToast('Poin tidak cukup!');
-  resultEl.textContent = "Koin berputar..."; playSound('spin');
-  let flips = 0;
-  const flipInterval = setInterval(() => {
-    document.getElementById('coin-display').textContent = flips % 2 === 0 ? "🪙" : "👑"; flips++;
-  }, 100);
-  setTimeout(async () => {
-    clearInterval(flipInterval); playSound('stop');
-    const isHeads = Math.random() < 0.5; const result = isHeads ? 'heads' : 'tails'; const won = (pick === result);
-    document.getElementById('coin-display').textContent = isHeads ? "👑" : "🪙";
-    state.points -= stake;
-    if (won) { state.points += (stake * 2); playSound('win'); }
-    state.gameHistory.push({ type: 'CoinFlip', desc: `Pilih ${pick} | Hasil ${result}`, stake: stake, won: won, createdAt: Date.now() });
-    await saveStateToCloud(); renderStats();
-    if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
-    else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
-  }, 1500);
-}
-
-const WILD = 'WILD'; const SCATTER = 'SCATTER';
+// --- MESIN SLOT WILD BANDITO ---
+const SYMBOLS = ['SKULL', 'GUITAR', 'DRINK', 'MARACAS', 'A', 'K', 'Q', 'J', '10', 'WILD', 'SCATTER'];
 const IMAGES = {
   'SCATTER': 'assets/scatter.png', 'WILD': 'assets/wild.png', 'SKULL': 'assets/skull.png',
   'GUITAR': 'assets/guitar.png', 'DRINK': 'assets/drink.png', 'MARACAS': 'assets/maracas.png',
@@ -192,178 +155,250 @@ const IMAGES = {
   'J': 'assets/letter_j.png', '10': 'assets/number_10.png'
 };
 const PAYOUTS = { 
-  'SKULL': [5, 20, 100], 'GUITAR': [3, 15, 50], 'DRINK': [2, 10, 25], 'MARACAS': [2, 8, 20], 
-  'A': [1.5, 5, 15], 'K': [1.2, 4, 12], 'Q': [1, 3, 10], 'J': [0.8, 2.5, 8], '10': [0.5, 2, 5], 'WILD': [10, 50, 200] 
+  'SKULL': [10, 25, 50], 
+  'GUITAR': [8, 20, 40], 
+  'DRINK': [6, 15, 30], 
+  'MARACAS': [5, 10, 15], 
+  'A': [3, 5, 12],
+  'K': [3, 5, 12],
+  'Q': [2, 4, 10],
+  'J': [1, 3, 6],
+  '10': [1, 3, 6],
+  'WILD': [0, 0, 0] // Wild tidak membayar sendiri, hanya menggantikan
 };
+
 function getRandomSymbol() {
   const rand = Math.random();
-  if (rand < 0.04) return SCATTER; if (rand < 0.10) return WILD;
+  if (rand < 0.03) return 'SCATTER'; // 3% Scatter
+  if (rand < 0.08) return 'WILD';    // 5% Wild
   const normal = ['SKULL', 'GUITAR', 'DRINK', 'MARACAS', 'A', 'K', 'Q', 'J', '10']; 
   return normal[Math.floor(Math.random() * normal.length)];
 }
-function getSymbolHTML(sym) { return `<div class="slot-symbol"><img src="${IMAGES[sym]}" alt="${sym}"></div>`; }
 
-async function playSlot() {
-  const resultEl = document.getElementById('slot-result');
-  const stakeInput = document.getElementById('slot-stake');
-  let stake = parseInt(stakeInput.value);
-  const isFreeSpin = state.freeSpins > 0;
-  if (isFreeSpin) {
-    state.freeSpins--; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`;
-    if (state.freeSpins === 0) document.getElementById('freespin-badge').style.display = 'none';
-    resultEl.textContent = "FREE SPIN BERJALAN...";
-  } else {
-    if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
-    if (stake > state.points) return showToast('Poin tidak cukup!');
-    state.points -= stake; 
+function createBoard() {
+  const board = [];
+  for (let i = 0; i < 20; i++) {
+    let sym = getRandomSymbol();
+    // Simbol biasa ada peluang 20% dapat Golden Frame
+    let isGolden = (sym !== 'WILD' && sym !== 'SCATTER') && Math.random() < 0.20;
+    board.push({ symbol: sym, isGolden: isGolden });
   }
-  resultEl.style.color = "var(--gold)"; resultEl.textContent = "Memutar...";
-  const slotGrid = document.getElementById('slot-grid');
-  slotGrid.innerHTML = Array(20).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
-  const spinSoundInterval = setInterval(() => playSound('spin'), 200);
-  const matrix = Array(20).fill(0).map(() => getRandomSymbol());
+  return board;
+}
 
-  for (let col = 0; col < 5; col++) {
-    setTimeout(() => {
-      for (let row = 0; row < 4; row++) {
-        const idx = col + (row * 5);
-        slotGrid.children[idx].classList.remove('spin-anim');
-        slotGrid.children[idx].innerHTML = getSymbolHTML(matrix[idx]);
-      }
-      playSound('stop');
-    }, col * 250);
-  }
+function renderBoard(board) {
+  const grid = document.getElementById('slot-grid');
+  grid.innerHTML = '';
+  board.forEach(cell => {
+    let cellDiv = document.createElement('div');
+    cellDiv.className = 'slot-cell spin-anim';
+    if (cell.isGolden) cellDiv.classList.add('golden');
+    cellDiv.innerHTML = `<div class="slot-symbol"><img src="${IMAGES[cell.symbol]}"></div>`;
+    grid.appendChild(cellDiv);
+  });
+}
 
-  setTimeout(async () => {
-    clearInterval(spinSoundInterval);
-    const scatterCount = matrix.filter(s => s === SCATTER).length;
-    let gotFreeSpins = false;
-    if (scatterCount >= 3) { state.freeSpins += 10; gotFreeSpins = true; document.getElementById('freespin-badge').style.display = 'block'; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`; }
-    let totalWinMultiplier = 0; let winningLines = [];
-    const checkLine = (indices) => {
-      let lineSyms = indices.map(i => matrix[i]);
-      if (lineSyms.includes(SCATTER)) return; 
-      let baseSym = lineSyms.find(s => s !== WILD) || WILD; 
-      let matchCount = 0;
-      for (let i = 0; i < lineSyms.length; i++) {
-        if (lineSyms[i] === baseSym || lineSyms[i] === WILD) matchCount++; else break;
-      }
-      if (matchCount >= 3) {
-        let payoutArr = PAYOUTS[baseSym];
-        if (payoutArr) {
-          let multiplier = matchCount === 3 ? payoutArr[0] : matchCount === 4 ? payoutArr[1] : payoutArr[2];
-          totalWinMultiplier += multiplier; winningLines.push({ indices: indices.slice(0, matchCount) });
-        }
-      }
-    };
-    checkLine([0, 1, 2, 3, 4]); checkLine([5, 6, 7, 8, 9]); checkLine([10, 11, 12, 13, 14]); checkLine([15, 16, 17, 18, 19]);
+function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-    if (totalWinMultiplier > 0) {
-      playSound('win');
-      winningLines.forEach(line => { line.indices.forEach(idx => { slotGrid.children[idx].classList.add('win-glow'); }); });
+// Fungsi Cek Kemenangan (Adjacent Reels Kiri ke Kanan)
+function checkWins(board) {
+  let winningIndices = new Set();
+  let totalWinBase = 0;
+  let linesWon = [];
+
+  // Cek 4 baris horizontal
+  for (let row = 0; row < 4; row++) {
+    let firstSym = board[row * 5].symbol;
+    let matchCount = 1;
+    let currentLine = [row * 5];
+
+    for (let col = 1; col < 5; col++) {
+      let idx = row * 5 + col;
+      let sym = board[idx].symbol;
+      
+      // Logika Wild menggantikan simbol
+      let checkSym = (firstSym === 'WILD') ? sym : firstSym;
+      
+      if (sym === firstSym || sym === 'WILD' || firstSym === 'WILD') {
+        matchCount++;
+        currentLine.push(idx);
+        if (firstSym === 'WILD' && sym !== 'WILD') firstSym = sym; // Update base symbol jika ketemu wild
+      } else {
+        break;
+      }
     }
-    let payout = Math.floor(stake * totalWinMultiplier);
-    if (totalWinMultiplier > 0) { 
-      state.points += payout; 
-      resultEl.innerHTML = `🎉 <strong style="color:var(--success);">MENANG!</strong><br>+${payout} Poin`; 
-      const floatText = document.createElement('div'); floatText.className = 'floating-win'; floatText.innerText = `+${payout}`;
-      document.getElementById('slot-machine-box').appendChild(floatText); setTimeout(() => floatText.remove(), 1500);
-    } else { resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; }
-    if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
-    state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
-    await saveStateToCloud(); renderStats();
-  }, (5 * 250) + 300);
+
+    if (matchCount >= 3 && firstSym !== 'SCATTER' && firstSym !== 'WILD') {
+      let payoutArr = PAYOUTS[firstSym];
+      if (payoutArr) {
+        let payout = matchCount === 3 ? payoutArr[0] : matchCount === 4 ? payoutArr[1] : payoutArr[2];
+        totalWinBase += payout;
+        currentLine.slice(0, matchCount).forEach(i => winningIndices.add(i));
+        linesWon.push({ symbol: firstSym, count: matchCount, baseWin: payout });
+      }
+    }
+  }
+
+  return { winningIndices, totalWinBase, linesWon };
 }
 
-async function loadLeaderboard() {
-  const list = document.getElementById('leaderboard-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
-  try {
-    const snapshot = await db.collection('users').orderBy('points', 'desc').limit(10).get();
-    if (snapshot.empty) { list.innerHTML = `<div class="empty-state"><p>Belum ada pemain.</p></div>`; return; }
-    let html = ''; let rank = 1;
-    snapshot.forEach(doc => {
-      const data = doc.data(); const isMe = doc.id === state.uid;
-      const bgColor = isMe ? 'rgba(245,197,66,0.1)' : 'var(--bg-2)';
-      html += `<div class="match-card" style="background: ${bgColor}; border-color: ${isMe ? 'var(--gold)' : 'var(--border)'}; display: flex; justify-content: space-between; align-items: center; padding: 14px;">
-          <div style="display: flex; align-items: center; gap: 12px;"><div style="font-weight: 800; font-size: 16px; color: ${rank <= 3 ? 'var(--gold)' : 'var(--text-2)'}; width: 20px;">#${rank}</div><div style="font-size: 12px; font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${data.email.split('@')[0]}</div></div>
-          <div style="font-weight: 800; color: var(--success); font-size: 14px;">${data.points.toLocaleString('id-ID')}</div>
-        </div>`;
-      rank++;
+async function playRound() {
+  if (state.isSpinning) return;
+  
+  // Cek saldo (jika bukan free spin)
+  if (!state.isFreeSpin) {
+    let bet = parseInt(document.getElementById('slot-stake').value);
+    if (bet < MIN_BET || bet > state.points) return showToast('Taruhan tidak valid / Saldo kurang!');
+    state.points -= bet;
+    state.currentBet = bet;
+    await saveStateToCloud();
+    renderStats();
+  }
+
+  state.isSpinning = true;
+  lockUI(true);
+  document.getElementById('slot-result').innerHTML = '';
+  
+  let board = createBoard();
+  let currentMultiplier = 1;
+  let totalRoundWin = 0;
+  let scatterCount = 0;
+
+  // Loop utama Tumble/Cascading
+  while (true) {
+    renderBoard(board);
+    await sleep(600); // Jeda putar
+
+    // Hitung Scatter di setiap tumble (biasanya scatter dihitung di awal)
+    board.forEach(c => { if (c.symbol === 'SCATTER') scatterCount++; });
+
+    let { winningIndices, totalWinBase, linesWon } = checkWins(board);
+
+    if (winningIndices.size === 0) {
+      // TIDAK ADA KEMENANGAN LAGI
+      break; 
+    }
+
+    // Ada kemenangan!
+    let winAmount = Math.floor((state.currentBet * (totalWinBase / 20)) * currentMultiplier);
+    totalRoundWin += winAmount;
+    
+    // Tampilkan Efek Menang
+    document.getElementById('slot-result').innerHTML = `MENANG x${currentMultiplier}<br>+${winAmount} Poin`;
+    winningIndices.forEach(idx => {
+      document.getElementById('slot-grid').children[idx].classList.add('win-glow');
     });
-    list.innerHTML = html;
-  } catch (error) { console.error(error); }
-}
 
-async function loadAdminBets() {
-  const list = document.getElementById('admin-bets-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat taruhan...</p></div>`;
-  try {
-    const snapshot = await db.collection('users').get();
-    let html = '';
-    snapshot.forEach(doc => {
-      const user = doc.data();
-      if (user.predictions && user.predictions.length > 0) {
-        user.predictions.forEach((pred, index) => {
-          if (pred.status === 'pending') {
-            html += `<div class="match-card" style="border-left-color: var(--gold); margin-bottom: 10px;">
-                <div class="match-meta"><span class="match-league">${user.email}</span><span style="color: var(--gold);">PENDING</span></div>
-                <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">${pred.home} vs ${pred.away}</div>
-                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 12px;"><span>Pilihan: <strong style="color:var(--blue-soft);">${pred.pick.toUpperCase()} @ ${pred.odds}</strong></span><span>Taruhan: <strong style="color:var(--gold);">${pred.stake} Poin</strong></span></div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                  <button onclick="settleBet('${doc.id}', ${index}, 'won')" style="padding: 8px; background: rgba(34,197,94,0.2); border: 1px solid var(--success); color: var(--success); border-radius: 6px; font-weight: bold; cursor: pointer;">MENANG</button>
-                  <button onclick="settleBet('${doc.id}', ${index}, 'lost')" style="padding: 8px; background: rgba(239,68,68,0.2); border: 1px solid #f87171; color: #f87171; border-radius: 6px; font-weight: bold; cursor: pointer;">KALAH</button>
-                </div>
-              </div>`;
-          }
-        });
+    await sleep(800);
+
+    // LOGIKA GOLDEN FRAME: Ubah jadi WILD, jangan dihapus
+    winningIndices.forEach(idx => {
+      if (board[idx].isGolden) {
+        board[idx] = { symbol: 'WILD', isGolden: false };
       }
     });
-    list.innerHTML = html === '' ? `<div class="empty-state"><p>Tidak ada taruhan menggantung.</p></div>` : html;
-  } catch (error) { console.error(error); }
+
+    // Animasi Meledak (Hapus yang menang kecuali yang sudah jadi Wild dari Golden)
+    winningIndices.forEach(idx => {
+      if (board[idx].symbol !== 'WILD') {
+        document.getElementById('slot-grid').children[idx].classList.add('explode-anim');
+      }
+    });
+    await sleep(300);
+
+    // Logika Jatuh (Cascading)
+    // Kita hapus simbol yang meledak (set null)
+    winningIndices.forEach(idx => {
+      if (board[idx].symbol !== 'WILD') {
+        board[idx] = null;
+      }
+    });
+
+    // Jatuhkan simbol per kolom
+    for (let col = 0; col < 5; col++) {
+      let columnSyms = [];
+      for (let row = 0; row < 4; row++) {
+        let cell = board[row * 5 + col];
+        if (cell !== null) columnSyms.push(cell);
+      }
+      
+      // Isi kekosongan dari atas
+      while (columnSyms.length < 4) {
+        let sym = getRandomSymbol();
+        let isGolden = (sym !== 'WILD' && sym !== 'SCATTER') && Math.random() < 0.20;
+        columnSyms.unshift({ symbol: sym, isGolden: isGolden }); // Taruh di atas
+      }
+
+      // Masukkan kembali ke board
+      for (let row = 0; row < 4; row++) {
+        board[row * 5 + col] = columnSyms[row];
+      }
+    }
+
+    // Naikkan Multiplier untuk Tumble berikutnya
+    currentMultiplier++;
+    document.getElementById('slot-result').innerHTML = `Tumble! Multiplier: x${currentMultiplier}`;
+  }
+
+  // Selesai Tumble, cek Free Spin (Scatter)
+  if (scatterCount >= 3 && !state.isFreeSpin) {
+    let extraSpins = (scatterCount - 3) * 2;
+    state.freeSpinsLeft = 12 + extraSpins;
+    state.isFreeSpin = true;
+    showToast(`SELAMAT! Kamu dapat ${state.freeSpinsLeft} Free Spins!`);
+    document.getElementById('freespin-badge').style.display = 'block';
+    await sleep(2000);
+    document.getElementById('freespin-badge').style.display = 'none';
+  } else if (scatterCount >= 3 && state.isFreeSpin) {
+    let extraSpins = (scatterCount - 3) * 2;
+    state.freeSpinsLeft += (12 + extraSpins); // Retrigger
+    showToast(`RETRIGGER! +${12 + extraSpins} Free Spins!`);
+  }
+
+  // Potong saldo akhir (jika ada kemenangan)
+  if (totalRoundWin > 0) {
+    state.points += totalRoundWin;
+    await saveStateToCloud();
+    renderStats();
+    
+    const floatText = document.createElement('div'); floatText.className = 'floating-win'; floatText.innerText = `+${totalRoundWin}`;
+    document.getElementById('slot-machine-box').appendChild(floatText); setTimeout(() => floatText.remove(), 1500);
+    document.getElementById('slot-result').innerHTML = `TOTAL MENANG: +${totalRoundWin} Poin`;
+  }
+
+  state.isSpinning = false;
+  lockUI(false);
+
+  // Logika Auto Free Spin
+  if (state.isFreeSpin && state.freeSpinsLeft > 0) {
+    state.freeSpinsLeft--;
+    document.getElementById('freespin-badge').style.display = 'block';
+    document.getElementById('freespin-text').innerText = `Sisa Free Spin: ${state.freeSpinsLeft}`;
+    await sleep(1500);
+    document.getElementById('freespin-badge').style.display = 'none';
+    
+    if (state.freeSpinsLeft > 0) {
+      playRound(); // Otomatis putar lagi
+    } else {
+      state.isFreeSpin = false;
+      showToast("Free Spins Selesai!");
+    }
+  }
 }
 
-window.settleBet = async function(uid, betIndex, outcome) {
-  try {
-    const userRef = db.collection('users').doc(uid); const doc = await userRef.get();
-    if (!doc.exists) return; const data = doc.data(); const bet = data.predictions[betIndex];
-    if (bet.status !== 'pending') return;
-    let newPoints = data.points; if (outcome === 'won') newPoints += Math.floor(bet.stake * bet.odds);
-    data.predictions[betIndex].status = outcome;
-    await userRef.update({ points: newPoints, predictions: data.predictions });
-    showToast(`Taruhan di-settle!`); loadAdminBets();
-    if (uid === state.uid) loadUserData(state.uid, state.email);
-  } catch (error) { console.error(error); }
+function lockUI(lock) {
+  document.getElementById('btn-spin').disabled = lock;
+  document.getElementById('btn-bet-minus').disabled = lock;
+  document.getElementById('btn-bet-plus').disabled = lock;
+  document.getElementById('btn-max-bet').disabled = lock;
+  if (state.isFreeSpin) {
+    document.getElementById('btn-spin').disabled = true;
+  }
 }
 
-function openBetSlip(matchId, pick, matchIndex) {
-  const match = state.liveMatches[matchIndex]; if (!match) return;
-  if (state.predictions.find(p => p.matchId === matchId)) return showToast('Kamu sudah bertaruh.');
-  const odds = MOCK_ODDS[pick]; state.activeBet = { matchId, match, pick, odds };
-  document.getElementById('slip-match-name').textContent = `${match.home} vs ${match.away}`;
-  document.getElementById('slip-pick-name').textContent = pick.toUpperCase();
-  document.getElementById('slip-odds').textContent = odds.toFixed(2);
-  document.getElementById('slip-stake').value = ''; document.getElementById('slip-payout').textContent = '0 Poin';
-  document.getElementById('bet-slip-overlay').style.display = 'block';
-  const slip = document.getElementById('bet-slip'); slip.style.display = 'block';
-  setTimeout(() => { slip.style.transform = 'translateY(0)'; }, 10);
-}
-function closeBetSlip() {
-  const slip = document.getElementById('bet-slip'); slip.style.transform = 'translateY(100%)';
-  setTimeout(() => { slip.style.display = 'none'; document.getElementById('bet-slip-overlay').style.display = 'none'; state.activeBet = null; }, 300);
-}
-document.getElementById('slip-stake').addEventListener('input', (e) => {
-  const stake = parseInt(e.target.value) || 0;
-  if (state.activeBet && stake > 0) document.getElementById('slip-payout').textContent = `+${Math.floor(stake * state.activeBet.odds).toLocaleString('id-ID')} Poin`;
-  else document.getElementById('slip-payout').textContent = '0 Poin';
-});
-document.getElementById('btn-place-bet').addEventListener('click', async () => {
-  if (!state.activeBet) return;
-  const stake = parseInt(document.getElementById('slip-stake').value);
-  if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
-  if (stake > state.points) return showToast('Poin tidak cukup!');
-  state.points -= stake;
-  state.predictions.push({ matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away, competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds, stake: stake, status: 'pending', createdAt: Date.now() });
-  await saveStateToCloud(); renderStats(); renderMatches(); closeBetSlip(); showToast(`Taruhan ${stake} Poin berhasil!`);
-});
+document.getElementById('btn-spin').addEventListener('click', playRound);
+
+// --- SISA FUNGSI (UI, Firebase, TARUHAN BOLA) ---
 function formatTime(isoString) { try { return new Date(isoString).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return ''; } }
 function renderMatchCard(match, index) {
   const matchId = `api_${index}`; const isPredicted = state.predictions.some(p => p.matchId === matchId);
@@ -445,10 +480,143 @@ function bindEvents() {
   document.getElementById('bet-slip-overlay').addEventListener('click', closeBetSlip);
   document.getElementById('btn-heads').addEventListener('click', () => playCoinFlip('heads'));
   document.getElementById('btn-tails').addEventListener('click', () => playCoinFlip('tails'));
-  document.getElementById('btn-spin').addEventListener('click', playSlot);
   document.body.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-action="predict"]');
     if (btn && !btn.disabled) openBetSlip(btn.dataset.id, btn.dataset.pick, parseInt(btn.dataset.index));
   });
 }
 document.addEventListener('DOMContentLoaded', () => { bindEvents(); setInterval(fetchLiveMatches, 30000); });
+
+// FUNGSI SISA (CoinFlip, Leaderboard, Taruhan Bola, dll)
+async function loadLeaderboard() {
+  const list = document.getElementById('leaderboard-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
+  try {
+    const snapshot = await db.collection('users').orderBy('points', 'desc').limit(10).get();
+    if (snapshot.empty) { list.innerHTML = `<div class="empty-state"><p>Belum ada pemain.</p></div>`; return; }
+    let html = ''; let rank = 1;
+    snapshot.forEach(doc => {
+      const data = doc.data(); const isMe = doc.id === state.uid;
+      const bgColor = isMe ? 'rgba(245,197,66,0.1)' : 'var(--bg-2)';
+      html += `<div class="match-card" style="background: ${bgColor}; border-color: ${isMe ? 'var(--gold)' : 'var(--border)'}; display: flex; justify-content: space-between; align-items: center; padding: 14px;">
+          <div style="display: flex; align-items: center; gap: 12px;"><div style="font-weight: 800; font-size: 16px; color: ${rank <= 3 ? 'var(--gold)' : 'var(--text-2)'}; width: 20px;">#${rank}</div><div style="font-size: 12px; font-weight: 600; color: var(--text-1); overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${data.email.split('@')[0]}</div></div>
+          <div style="font-weight: 800; color: var(--success); font-size: 14px;">${data.points.toLocaleString('id-ID')}</div>
+        </div>`;
+      rank++;
+    });
+    list.innerHTML = html;
+  } catch (error) { console.error(error); }
+}
+async function loadAdminBets() {
+  const list = document.getElementById('admin-bets-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat taruhan...</p></div>`;
+  try {
+    const snapshot = await db.collection('users').get();
+    let html = '';
+    snapshot.forEach(doc => {
+      const user = doc.data();
+      if (user.predictions && user.predictions.length > 0) {
+        user.predictions.forEach((pred, index) => {
+          if (pred.status === 'pending') {
+            html += `<div class="match-card" style="border-left-color: var(--gold); margin-bottom: 10px;">
+                <div class="match-meta"><span class="match-league">${user.email}</span><span style="color: var(--gold);">PENDING</span></div>
+                <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">${pred.home} vs ${pred.away}</div>
+                <div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-2); margin-bottom: 12px;"><span>Pilihan: <strong style="color:var(--blue-soft);">${pred.pick.toUpperCase()} @ ${pred.odds}</strong></span><span>Taruhan: <strong style="color:var(--gold);">${pred.stake} Poin</strong></span></div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <button onclick="settleBet('${doc.id}', ${index}, 'won')" style="padding: 8px; background: rgba(34,197,94,0.2); border: 1px solid var(--success); color: var(--success); border-radius: 6px; font-weight: bold; cursor: pointer;">MENANG</button>
+                  <button onclick="settleBet('${doc.id}', ${index}, 'lost')" style="padding: 8px; background: rgba(239,68,68,0.2); border: 1px solid #f87171; color: #f87171; border-radius: 6px; font-weight: bold; cursor: pointer;">KALAH</button>
+                </div>
+              </div>`;
+          }
+        });
+      }
+    });
+    list.innerHTML = html === '' ? `<div class="empty-state"><p>Tidak ada taruhan menggantung.</p></div>` : html;
+  } catch (error) { console.error(error); }
+}
+window.settleBet = async function(uid, betIndex, outcome) {
+  try {
+    const userRef = db.collection('users').doc(uid); const doc = await userRef.get();
+    if (!doc.exists) return; const data = doc.data(); const bet = data.predictions[betIndex];
+    if (bet.status !== 'pending') return;
+    let newPoints = data.points; if (outcome === 'won') newPoints += Math.floor(bet.stake * bet.odds);
+    data.predictions[betIndex].status = outcome;
+    await userRef.update({ points: newPoints, predictions: data.predictions });
+    showToast(`Taruhan di-settle!`); loadAdminBets();
+    if (uid === state.uid) loadUserData(state.uid, state.email);
+  } catch (error) { console.error(error); }
+}
+function openBetSlip(matchId, pick, matchIndex) {
+  const match = state.liveMatches[matchIndex]; if (!match) return;
+  if (state.predictions.find(p => p.matchId === matchId)) return showToast('Kamu sudah bertaruh.');
+  const odds = MOCK_ODDS[pick]; state.activeBet = { matchId, match, pick, odds };
+  document.getElementById('slip-match-name').textContent = `${match.home} vs ${match.away}`;
+  document.getElementById('slip-pick-name').textContent = pick.toUpperCase();
+  document.getElementById('slip-odds').textContent = odds.toFixed(2);
+  document.getElementById('slip-stake').value = ''; document.getElementById('slip-payout').textContent = '0 Poin';
+  document.getElementById('bet-slip-overlay').style.display = 'block';
+  const slip = document.getElementById('bet-slip'); slip.style.display = 'block';
+  setTimeout(() => { slip.style.transform = 'translateY(0)'; }, 10);
+}
+function closeBetSlip() {
+  const slip = document.getElementById('bet-slip'); slip.style.transform = 'translateY(100%)';
+  setTimeout(() => { slip.style.display = 'none'; document.getElementById('bet-slip-overlay').style.display = 'none'; state.activeBet = null; }, 300);
+}
+document.getElementById('slip-stake').addEventListener('input', (e) => {
+  const stake = parseInt(e.target.value) || 0;
+  if (state.activeBet && stake > 0) document.getElementById('slip-payout').textContent = `+${Math.floor(stake * state.activeBet.odds).toLocaleString('id-ID')} Poin`;
+  else document.getElementById('slip-payout').textContent = '0 Poin';
+});
+document.getElementById('btn-place-bet').addEventListener('click', async () => {
+  if (!state.activeBet) return;
+  const stake = parseInt(document.getElementById('slip-stake').value);
+  if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
+  if (stake > state.points) return showToast('Poin tidak cukup!');
+  state.points -= stake;
+  state.predictions.push({ matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away, competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds, stake: stake, status: 'pending', createdAt: Date.now() });
+  await saveStateToCloud(); renderStats(); renderMatches(); closeBetSlip(); showToast(`Taruhan ${stake} Poin berhasil!`);
+});
+
+async function playCoinFlip(pick) {
+  const stake = parseInt(document.getElementById('coin-stake').value);
+  const resultEl = document.getElementById('coin-result');
+  if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
+  if (stake > state.points) return showToast('Poin tidak cukup!');
+  resultEl.textContent = "Koin berputar..."; playSound('spin');
+  let flips = 0;
+  const flipInterval = setInterval(() => {
+    document.getElementById('coin-display').textContent = flips % 2 === 0 ? "🪙" : "👑"; flips++;
+  }, 100);
+  setTimeout(async () => {
+    clearInterval(flipInterval); playSound('stop');
+    const isHeads = Math.random() < 0.5; const result = isHeads ? 'heads' : 'tails'; const won = (pick === result);
+    document.getElementById('coin-display').textContent = isHeads ? "👑" : "🪙";
+    state.points -= stake;
+    if (won) { state.points += (stake * 2); playSound('win'); }
+    state.gameHistory.push({ type: 'CoinFlip', desc: `Pilih ${pick} | Hasil ${result}`, stake: stake, won: won, createdAt: Date.now() });
+    await saveStateToCloud(); renderStats();
+    if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
+    else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
+  }, 1500);
+}
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+  osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+  if (type === 'spin') {
+    osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+  } else if (type === 'stop') {
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+  } else if (type === 'win') {
+    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+  }
+    }
