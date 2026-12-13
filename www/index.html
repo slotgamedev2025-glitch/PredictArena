@@ -18,72 +18,45 @@
       margin-bottom: 15px;
       overflow: hidden;
     }
-    
     .slot-machine-container::before {
-      content: "";
-      position: absolute;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(10, 5, 20, 0.75);
-      z-index: 1;
+      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(10, 5, 20, 0.75); z-index: 1;
     }
-    
     .slot-machine-container > * { position: relative; z-index: 2; }
-
     .slot-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.6);
-      padding: 8px;
-      border-radius: 8px;
-      border: 2px solid #d4af37;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+      background: rgba(0, 0, 0, 0.6); padding: 8px; border-radius: 8px; border: 2px solid #d4af37;
     }
-    
     .slot-cell {
       background: linear-gradient(180deg, #2a1a1a 0%, #110505 100%);
-      border: 1px solid #664422;
-      border-radius: 6px;
-      aspect-ratio: 1/1;
-      display: flex;
-      justify-content: center;
-      align-items: center;
+      border: 1px solid #664422; border-radius: 6px; aspect-ratio: 1/1;
+      display: flex; justify-content: center; align-items: center;
       box-shadow: inset 0 0 10px #000, 0 2px 4px rgba(0,0,0,0.5);
     }
-    
     .slot-symbol img {
-      width: 85%; height: 85%;
-      object-fit: contain;
+      width: 85%; height: 85%; object-fit: contain;
       filter: drop-shadow(0 4px 3px rgba(0,0,0,0.8)) drop-shadow(0 0 5px rgba(255,215,0,0.3));
     }
-    
     .slot-symbol { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
-
     .spin-anim { animation: spinBlur 0.1s linear infinite; }
-    @keyframes spinBlur {
-      0% { transform: translateY(0); opacity: 1; }
-      50% { transform: translateY(-10px); opacity: 0.5; }
-      100% { transform: translateY(0); opacity: 1; }
-    }
-    .win-glow {
-      border-color: #f5c542 !important;
-      box-shadow: 0 0 15px #f5c542 !important;
-      animation: pulseWin 0.5s infinite alternate;
-    }
+    @keyframes spinBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-10px); opacity: 0.5; } 100% { transform: translateY(0); opacity: 1; } }
+    .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; animation: pulseWin 0.5s infinite alternate; }
     @keyframes pulseWin { from { transform: scale(1); } to { transform: scale(1.1); } }
-
     .bet-controls { display: flex; gap: 5px; margin-bottom: 10px; justify-content: center; }
-    .bet-btn {
-      flex: 1; padding: 8px 4px; background: var(--bg-3); border: 1px solid var(--border);
-      border-radius: 6px; color: var(--text-1); font-size: 12px; font-weight: bold; cursor: pointer;
-      font-family: inherit; transition: 0.2s;
-    }
+    .bet-btn { flex: 1; padding: 8px 4px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1); font-size: 12px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
     .bet-btn:active { background: var(--gold); color: #000; }
-    .bet-input {
-      width: 100%; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold);
-      border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 18px;
-      margin-bottom: 8px;
-    }
+    .bet-input { width: 100%; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 18px; margin-bottom: 8px; }
     #view-games { padding-bottom: 120px; }
+    
+    /* CSS TAMBAHAN UNTUK PANEL ADMIN */
+    .admin-input {
+      width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg-1);
+      border: 1px solid var(--border); border-radius: 8px; color: white; font-family: inherit;
+    }
+    .btn-admin-add {
+      width: 100%; padding: 12px; background: var(--success); color: white;
+      border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -106,16 +79,10 @@
     <header class="app-header">
       <div class="header-left">
         <div class="logo-mark">PA</div>
-        <div class="brand">
-          <span class="brand-name">PREDICT</span>
-          <span class="brand-accent">ARENA</span>
-        </div>
+        <div class="brand"><span class="brand-name">PREDICT</span><span class="brand-accent">ARENA</span></div>
       </div>
       <div class="header-right">
-        <div class="points-pill">
-          <span class="points-icon">⬡</span>
-          <span id="header-points">1.000</span>
-        </div>
+        <div class="points-pill"><span class="points-icon">⬡</span><span id="header-points">1.000</span></div>
       </div>
     </header>
 
@@ -177,9 +144,6 @@
           <button id="btn-spin" class="btn-predict draw" style="width: 100%; padding: 12px; font-size: 18px; font-weight: bold; color: #fff; background: linear-gradient(to bottom, #f5c542, #b8860b); border: none; border-radius: 8px; text-shadow: 1px 1px 2px #000; box-shadow: 0 4px 0 #8b6508, 0 0 15px rgba(245,197,66,0.5); margin-top: 10px;">SPIN!</button>
           <div id="slot-result" style="font-size: 14px; font-weight: bold; min-height: 40px; margin-top: 10px; line-height: 1.2; text-align: center;"></div>
         </div>
-
-        <div class="section-header" style="margin-top: 20px;"><h2>Riwayat Games</h2></div>
-        <div id="game-history" class="match-list"></div>
       </section>
 
       <!-- PREDICTIONS -->
@@ -212,9 +176,19 @@
       <section class="view" id="view-admin">
         <div class="section-header" style="margin-top: 10px;">
           <h2>Panel Admin</h2>
-          <span class="section-tag" style="background: rgba(239,68,68,0.2); color: #f87171;">ADMIN ONLY</span>
+          <span class="section-tag" style="background: rgba(239,68,68,0.2); color: #f87171;">OWNER ONLY</span>
         </div>
-        <p style="font-size: 12px; color: var(--text-2); margin-bottom: 15px;">Daftar taruhan bola yang belum diselesaikan.</p>
+        
+        <!-- FITUR TAMBAH SALDO -->
+        <div class="hero-card" style="margin-bottom: 20px; border: 1px solid var(--gold);">
+          <h3 style="color: var(--gold); margin-bottom: 12px; font-size: 16px;">💰 Dapur Saldo</h3>
+          <p style="font-size: 11px; color: var(--text-2); margin-bottom: 10px;">Ketik email pemain dan jumlah poin yang ingin ditambahkan.</p>
+          <input type="email" id="admin-email" class="admin-input" placeholder="Email Pemain (contoh: murdani891@gmail.com)">
+          <input type="number" id="admin-amount" class="admin-input" placeholder="Jumlah Poin (contoh: 50000)">
+          <button id="btn-add-balance" class="btn-admin-add">TAMBAH SALDO</button>
+        </div>
+
+        <div class="section-header" style="margin-top: 20px;"><h2>Taruhan Menggantung</h2></div>
         <div id="admin-bets-list" class="match-list"></div>
       </section>
     </main>
@@ -259,4 +233,4 @@
   
   <script src="js/app.js"></script>
 </body>
-    </html>
+  </html>
