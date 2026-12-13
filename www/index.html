@@ -7,57 +7,99 @@
   <title>Predict Arena</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    /* CSS PREMIUM SLOT */
+    /* CSS INTEGRASI BACKGROUND AI */
     .slot-machine-container {
       background: url('bg-slot.jpg') center/cover no-repeat;
-      position: relative; border: 4px solid #d4af37; border-radius: 15px; padding: 15px;
-      box-shadow: 0 0 25px rgba(212, 175, 55, 0.5), inset 0 0 20px rgba(0,0,0,0.9); margin-bottom: 15px; overflow: hidden;
+      position: relative; 
+      border: none; /* Border emas sudah ada di gambarnya */
+      border-radius: 15px; 
+      padding: 15px;
+      box-shadow: 0 0 30px rgba(0,0,0,0.8); 
+      margin-bottom: 15px; 
+      overflow: hidden;
+      /* Mengatur rasio agar pas di layar HP */
+      aspect-ratio: 9 / 16;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
-    .slot-machine-container::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 5, 20, 0.75); z-index: 1; }
+    
+    .slot-machine-container::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.2); /* Sedikit digelapkan agar simbol menonjol */
+      z-index: 1;
+    }
+    
     .slot-machine-container > * { position: relative; z-index: 2; }
-    .slot-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: rgba(0, 0, 0, 0.6); padding: 8px; border-radius: 8px; border: 2px solid #d4af37; }
-    .slot-cell { background: linear-gradient(180deg, #2a1a1a 0%, #110505 100%); border: 1px solid #664422; border-radius: 6px; aspect-ratio: 1/1; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 0 10px #000, 0 2px 4px rgba(0,0,0,0.5); }
-    .slot-symbol img { width: 85%; height: 85%; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0,0,0,0.8)) drop-shadow(0 0 5px rgba(255,215,0,0.3)); }
+
+    /* Menaruh Judul Game di atas papan emas gambar */
+    .game-title-overlay {
+      text-align: center;
+      margin-bottom: 10px;
+      margin-top: -10px;
+    }
+    .game-title-overlay h2 {
+      color: #fff;
+      text-shadow: 0 0 10px #f5c542, 0 2px 4px #000;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+
+    /* Grid 5x4 Transparan di dalam bingkai gambar */
+    .slot-grid { 
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; 
+      background: rgba(0, 0, 0, 0.3); /* Sedikit gelap transparan */
+      padding: 4px; 
+      border-radius: 8px; 
+      border: 1px solid rgba(212, 175, 55, 0.5); /* Border emas tipis */
+    }
+    .slot-cell { 
+      background: rgba(0, 0, 0, 0.6); /* Kotak simbol gelap transparan */
+      border: 1px solid rgba(255, 255, 255, 0.1); 
+      border-radius: 4px; 
+      display: flex; justify-content: center; align-items: center; 
+      box-shadow: inset 0 0 10px #000; aspect-ratio: 1/1;
+    }
+    .slot-symbol img { width: 90%; height: 90%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.8)); }
     .slot-symbol { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+
+    /* Animasi */
     .spin-anim { animation: spinBlur 0.1s linear infinite; }
-    @keyframes spinBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-10px); opacity: 0.5; } 100% { transform: translateY(0); opacity: 1; } }
-    .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; animation: pulseWin 0.5s infinite alternate; }
+    @keyframes spinBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-5px); opacity: 0.5; } 100% { transform: translateY(0); opacity: 1; } }
+    .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; animation: pulseWin 0.5s infinite alternate; z-index: 10; position: relative;}
     @keyframes pulseWin { from { transform: scale(1); } to { transform: scale(1.1); } }
+
+    /* Bottom Control Bar (Kaca Gelap Transparan) */
+    .bottom-controls { display: flex; gap: 8px; margin-top: 15px; align-items: stretch; background: rgba(0, 0, 0, 0.7); padding: 8px; border-radius: 10px; border: 1px solid #d4af37;}
+    .bet-display { flex: 1; display: flex; flex-direction: column; justify-content: space-between;}
+    .bet-display span { font-size: 10px; color: #d4af37; text-align: center; display: block; }
+    .bet-display input { width: 100%; background: transparent; border: none; color: #fff; font-size: 16px; font-weight: bold; text-align: center; outline: none; }
+    .bet-btns { display: flex; gap: 2px; margin-top: 2px; }
+    .bet-btns button { flex: 1; background: #d4af37; color: #000; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; padding: 4px 0; font-size: 14px;}
     
-    .bet-controls { display: flex; gap: 5px; margin-bottom: 10px; justify-content: center; }
-    .bet-btn { flex: 1; padding: 8px 4px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1); font-size: 12px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
-    .bet-btn:active { background: var(--gold); color: #000; }
-    .bet-input { width: 100%; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 18px; margin-bottom: 8px; }
+    .max-bet-btn { background: linear-gradient(to bottom, #555, #222); color: #fff; border: 1px solid #777; border-radius: 8px; font-weight: bold; padding: 0 10px; font-size: 11px; cursor: pointer; }
     
+    .spin-btn { 
+      flex: 1.5; background: linear-gradient(to bottom, #4ade80, #16a34a); color: #fff; 
+      border: 2px solid #86efac; border-radius: 8px; font-size: 20px; font-weight: 900; 
+      text-shadow: 1px 1px 2px #000; box-shadow: 0 4px 0 #14532d; cursor: pointer;
+    }
+    .spin-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #14532d; }
+
+    /* CSS UI LAINNYA (Sama seperti sebelumnya) */
     .admin-input { width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; color: white; font-family: inherit; }
     .btn-admin-add { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; }
-    
     #view-games { padding-bottom: 120px; }
-
-    .floating-win {
-      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-      font-size: 42px; font-weight: 900; color: #f5c542; text-shadow: 0 0 10px #000, 0 0 20px #f5c542, 0 0 30px #f5c542;
-      pointer-events: none; animation: floatUp 1.5s ease-out forwards; z-index: 100;
-    }
-    @keyframes floatUp {
-      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
-      80% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
-      100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
-    }
-
-    /* --- CSS UNTUK FORM LOGIN/DAFTAR BARU --- */
-    .auth-tab {
-      flex: 1; padding: 10px; background: transparent; border: none; color: var(--text-2); font-weight: bold; font-size: 16px; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s;
-    }
+    .floating-win { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 42px; font-weight: 900; color: #f5c542; text-shadow: 0 0 10px #000, 0 0 20px #f5c542, 0 0 30px #f5c542; pointer-events: none; animation: floatUp 1.5s ease-out forwards; z-index: 100; }
+    @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } 20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); } 80% { opacity: 1; transform: translate(-50%, -80%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -120%) scale(1); } }
+    
+    .auth-tab { flex: 1; padding: 10px; background: transparent; border: none; color: var(--text-2); font-weight: bold; font-size: 16px; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s; }
     .auth-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
-    .auth-input {
-      width: 100%; padding: 14px; margin-bottom: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit; font-size: 14px;
-    }
+    .auth-input { width: 100%; padding: 14px; margin-bottom: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit; font-size: 14px; }
     .auth-input:focus { border-color: var(--gold); outline: none; }
-    .auth-btn {
-      width: 100%; padding: 14px; font-size: 15px; font-weight: 800; border-radius: 10px; border: none; cursor: pointer; margin-top: 10px;
-    }
+    .auth-btn { width: 100%; padding: 14px; font-size: 15px; font-weight: 800; border-radius: 10px; border: none; cursor: pointer; margin-top: 10px; }
     .auth-btn-login { background: var(--blue); color: white; }
     .auth-btn-register { background: var(--gold); color: #0a0e1a; }
     .eye-icon { position: absolute; right: 15px; top: 15px; cursor: pointer; color: var(--text-2); }
@@ -68,22 +110,16 @@
 </head>
 <body>
 
-  <!-- LAYAR LOGIN / REGISTER -->
+  <!-- LAYAR LOGIN / REGISTER (Sama) -->
   <div id="auth-screen" style="position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg-0); z-index: 9999; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-y: auto;">
-    
     <div class="hero-card" style="margin-bottom: 0; margin-top: 50px;">
       <h2 style="text-align: center; color: var(--gold); font-size: 26px; margin-bottom: 5px; font-weight: 900; letter-spacing: 1px;">PREDICT ARENA</h2>
       <p style="text-align: center; color: var(--text-2); margin-bottom: 20px; font-size: 13px;">Platform Prediksi Poin Virtual</p>
-      
-      <!-- TAB MENU -->
       <div style="display: flex; margin-bottom: 20px; border-bottom: 1px solid var(--border);">
         <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">MASUK</button>
         <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">DAFTAR</button>
       </div>
-
       <div id="auth-error" style="color: #f87171; font-size: 12px; text-align: center; margin-bottom: 12px; display: none; background: rgba(239,68,68,0.1); padding: 8px; border-radius: 6px;"></div>
-
-      <!-- FORM LOGIN -->
       <div id="form-login">
         <input type="email" id="login-email" class="auth-input" placeholder="Alamat Email">
         <div class="input-wrapper">
@@ -92,8 +128,6 @@
         </div>
         <button id="btn-login" class="auth-btn auth-btn-login">MASUK</button>
       </div>
-
-      <!-- FORM REGISTER -->
       <div id="form-register" style="display: none;">
         <input type="text" id="reg-name" class="auth-input" placeholder="Nama Lengkap">
         <input type="email" id="reg-email" class="auth-input" placeholder="Alamat Email">
@@ -106,12 +140,9 @@
           <input type="password" id="reg-confirm" class="auth-input" placeholder="Konfirmasi Kata Sandi">
           <span class="eye-icon" onclick="togglePassword('reg-confirm')">👁️</span>
         </div>
-        
         <label class="terms-label">
-          <input type="checkbox" id="reg-terms">
-          Saya berusia lebih dari 18 tahun dan telah membaca serta menerima Syarat & Ketentuan aplikasi ini.
+          <input type="checkbox" id="reg-terms"> Saya berusia lebih dari 18 tahun dan menyetujui Syarat & Ketentuan.
         </label>
-
         <button id="btn-register" class="auth-btn auth-btn-register">DAFTAR AKUN BARU</button>
       </div>
     </div>
@@ -125,7 +156,7 @@
     </header>
 
     <main class="app-main">
-      <!-- HOME -->
+      <!-- HOME, PREDICTIONS, LEADERBOARD, PROFILE (Sama) -->
       <section class="view active" id="view-home">
         <div class="hero-card">
           <div class="hero-badge">LIVE PREDICTIONS</div>
@@ -164,40 +195,44 @@
           <div id="coin-result" style="font-size: 13px; font-weight: bold; min-height: 20px;"></div>
         </div>
 
-        <!-- SLOT MACHINE -->
+        <!-- SLOT MACHINE (BACKGROUND AI TERBARU) -->
         <div class="slot-machine-container" id="slot-machine-box">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <h3 style="font-size: 18px; color: var(--gold); text-shadow: 0 0 10px rgba(0,0,0,0.8); font-style: italic;">Golden Vegas</h3>
-            <div id="freespin-badge" style="display: none; background: var(--success); color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; box-shadow: 0 0 10px var(--success);">FREE SPINS: 0</div>
+          <!-- Judul di atas papan emas -->
+          <div class="game-title-overlay">
+            <h2>GOLDEN VEGAS</h2>
           </div>
+          
+          <!-- Grid Slot 5x4 -->
           <div class="slot-grid" id="slot-grid"></div>
-          <input type="number" id="slot-stake" class="bet-input" placeholder="Taruhan" value="100" style="margin-top: 15px;">
-          <div class="bet-controls">
-            <button class="bet-btn" onclick="adjustBet('slot', -100)">-100</button>
-            <button class="bet-btn" onclick="adjustBet('slot', 100)">+100</button>
-            <button class="bet-btn" onclick="multiplyBet('slot', 2)">2x</button>
-            <button class="bet-btn" onclick="multiplyBet('slot', 0.5)">1/2</button>
-            <button class="bet-btn" onclick="adjustBet('slot', 'max')">MAX</button>
+          
+          <!-- Bottom Controls -->
+          <div class="bottom-controls">
+            <div class="bet-display">
+              <span>TOTAL BET</span>
+              <input type="number" id="slot-stake" value="100" readonly>
+              <div class="bet-btns">
+                <button onclick="adjustBet('slot', -100)">-</button>
+                <button onclick="adjustBet('slot', 100)">+</button>
+              </div>
+            </div>
+            <button class="max-bet-btn" onclick="adjustBet('slot', 'max')">MAX<br>BET</button>
+            <button id="btn-spin" class="spin-btn">SPIN</button>
           </div>
-          <button id="btn-spin" class="btn-predict draw" style="width: 100%; padding: 12px; font-size: 18px; font-weight: bold; color: #fff; background: linear-gradient(to bottom, #f5c542, #b8860b); border: none; border-radius: 8px; text-shadow: 1px 1px 2px #000; box-shadow: 0 4px 0 #8b6508, 0 0 15px rgba(245,197,66,0.5); margin-top: 10px;">SPIN!</button>
-          <div id="slot-result" style="font-size: 14px; font-weight: bold; min-height: 40px; margin-top: 10px; line-height: 1.2; text-align: center;"></div>
+          <div id="slot-result" style="font-size: 14px; font-weight: bold; min-height: 20px; margin-top: 10px; line-height: 1.2; text-align: center; z-index: 2; position: relative;"></div>
         </div>
       </section>
 
-      <!-- PREDICTIONS -->
       <section class="view" id="view-predictions">
         <div class="section-header" style="margin-top: 10px;"><h2>Riwayat Taruhan Bola</h2></div>
         <div id="history-list" class="match-list"></div>
         <div class="empty-state" id="history-empty"><div class="empty-icon">⌖</div><h3>Belum Ada Taruhan</h3><p>Taruhan pertandingan di halaman Home.</p></div>
       </section>
 
-      <!-- LEADERBOARD -->
       <section class="view" id="view-leaderboard">
         <div class="section-header" style="margin-top: 10px;"><h2>Peringkat Global</h2><span class="section-tag">TOP 10</span></div>
         <div id="leaderboard-list" class="match-list"></div>
       </section>
 
-      <!-- PROFILE -->
       <section class="view" id="view-profile">
         <div class="hero-card" style="margin-top: 10px;">
           <div class="hero-badge">PLAYER PROFILE</div>
@@ -210,21 +245,17 @@
         </div>
       </section>
 
-      <!-- ADMIN PANEL -->
       <section class="view" id="view-admin">
         <div class="section-header" style="margin-top: 10px;">
           <h2>Panel Admin</h2>
           <span class="section-tag" style="background: rgba(239,68,68,0.2); color: #f87171;">OWNER ONLY</span>
         </div>
-        
         <div class="hero-card" style="margin-bottom: 20px; border: 1px solid var(--gold);">
           <h3 style="color: var(--gold); margin-bottom: 12px; font-size: 16px;">💰 Dapur Saldo</h3>
-          <p style="font-size: 11px; color: var(--text-2); margin-bottom: 10px;">Ketik email pemain dan jumlah poin yang ingin ditambahkan.</p>
           <input type="email" id="admin-email" class="admin-input" placeholder="Email Pemain">
           <input type="number" id="admin-amount" class="admin-input" placeholder="Jumlah Poin">
           <button id="btn-add-balance" class="btn-admin-add">TAMBAH SALDO</button>
         </div>
-
         <div class="section-header" style="margin-top: 20px;"><h2>Taruhan Menggantung</h2></div>
         <div id="admin-bets-list" class="match-list"></div>
       </section>
@@ -240,7 +271,7 @@
     </nav>
   </div>
 
-  <!-- SLIP TARUHAN BOLA -->
+  <!-- SLIP TARUHAN BOLA (Sama) -->
   <div id="bet-slip-overlay" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000;"></div>
   <div id="bet-slip" style="display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--bg-2); border-top: 2px solid var(--gold); border-radius: 20px 20px 0 0; padding: 20px; z-index: 1001; transform: translateY(100%); transition: transform 0.3s ease-in-out; box-shadow: 0 -10px 30px rgba(0,0,0,0.5);">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
@@ -267,7 +298,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore-compat.js"></script>
-  
   <script src="js/app.js"></script>
 </body>
-    </html>
+  </html>
