@@ -42,20 +42,33 @@
     @keyframes spinBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-10px); opacity: 0.5; } 100% { transform: translateY(0); opacity: 1; } }
     .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; animation: pulseWin 0.5s infinite alternate; }
     @keyframes pulseWin { from { transform: scale(1); } to { transform: scale(1.1); } }
+    
     .bet-controls { display: flex; gap: 5px; margin-bottom: 10px; justify-content: center; }
     .bet-btn { flex: 1; padding: 8px 4px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1); font-size: 12px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
     .bet-btn:active { background: var(--gold); color: #000; }
     .bet-input { width: 100%; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 18px; margin-bottom: 8px; }
-    #view-games { padding-bottom: 120px; }
     
-    /* CSS TAMBAHAN UNTUK PANEL ADMIN */
-    .admin-input {
-      width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg-1);
-      border: 1px solid var(--border); border-radius: 8px; color: white; font-family: inherit;
+    .admin-input { width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; color: white; font-family: inherit; }
+    .btn-admin-add { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; }
+    
+    #view-games { padding-bottom: 120px; }
+
+    /* CSS UNTUK EFEK TEKS MELAYANG (FLOATING WIN) */
+    .floating-win {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 42px; font-weight: 900; color: #f5c542;
+      text-shadow: 0 0 10px #000, 0 0 20px #f5c542, 0 0 30px #f5c542;
+      pointer-events: none;
+      animation: floatUp 1.5s ease-out forwards;
+      z-index: 100;
     }
-    .btn-admin-add {
-      width: 100%; padding: 12px; background: var(--success); color: white;
-      border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer;
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+      20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+      80% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
     }
   </style>
 </head>
@@ -77,13 +90,8 @@
   <!-- APLIKASI UTAMA -->
   <div id="main-app" style="display: none;">
     <header class="app-header">
-      <div class="header-left">
-        <div class="logo-mark">PA</div>
-        <div class="brand"><span class="brand-name">PREDICT</span><span class="brand-accent">ARENA</span></div>
-      </div>
-      <div class="header-right">
-        <div class="points-pill"><span class="points-icon">⬡</span><span id="header-points">1.000</span></div>
-      </div>
+      <div class="header-left"><div class="logo-mark">PA</div><div class="brand"><span class="brand-name">PREDICT</span><span class="brand-accent">ARENA</span></div></div>
+      <div class="header-right"><div class="points-pill"><span class="points-icon">⬡</span><span id="header-points">1.000</span></div></div>
     </header>
 
     <main class="app-main">
@@ -127,7 +135,7 @@
         </div>
 
         <!-- SLOT MACHINE -->
-        <div class="slot-machine-container">
+        <div class="slot-machine-container" id="slot-machine-box">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
             <h3 style="font-size: 18px; color: var(--gold); text-shadow: 0 0 10px rgba(0,0,0,0.8); font-style: italic;">Golden Vegas</h3>
             <div id="freespin-badge" style="display: none; background: var(--success); color: white; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: bold; box-shadow: 0 0 10px var(--success);">FREE SPINS: 0</div>
@@ -179,7 +187,6 @@
           <span class="section-tag" style="background: rgba(239,68,68,0.2); color: #f87171;">OWNER ONLY</span>
         </div>
         
-        <!-- FITUR TAMBAH SALDO -->
         <div class="hero-card" style="margin-bottom: 20px; border: 1px solid var(--gold);">
           <h3 style="color: var(--gold); margin-bottom: 12px; font-size: 16px;">💰 Dapur Saldo</h3>
           <p style="font-size: 11px; color: var(--text-2); margin-bottom: 10px;">Ketik email pemain dan jumlah poin yang ingin ditambahkan.</p>
