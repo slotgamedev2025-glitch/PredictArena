@@ -10,33 +10,14 @@
     /* CSS PREMIUM SLOT */
     .slot-machine-container {
       background: url('bg-slot.jpg') center/cover no-repeat;
-      position: relative;
-      border: 4px solid #d4af37;
-      border-radius: 15px;
-      padding: 15px;
-      box-shadow: 0 0 25px rgba(212, 175, 55, 0.5), inset 0 0 20px rgba(0,0,0,0.9);
-      margin-bottom: 15px;
-      overflow: hidden;
+      position: relative; border: 4px solid #d4af37; border-radius: 15px; padding: 15px;
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.5), inset 0 0 20px rgba(0,0,0,0.9); margin-bottom: 15px; overflow: hidden;
     }
-    .slot-machine-container::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(10, 5, 20, 0.75); z-index: 1;
-    }
+    .slot-machine-container::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(10, 5, 20, 0.75); z-index: 1; }
     .slot-machine-container > * { position: relative; z-index: 2; }
-    .slot-grid {
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
-      background: rgba(0, 0, 0, 0.6); padding: 8px; border-radius: 8px; border: 2px solid #d4af37;
-    }
-    .slot-cell {
-      background: linear-gradient(180deg, #2a1a1a 0%, #110505 100%);
-      border: 1px solid #664422; border-radius: 6px; aspect-ratio: 1/1;
-      display: flex; justify-content: center; align-items: center;
-      box-shadow: inset 0 0 10px #000, 0 2px 4px rgba(0,0,0,0.5);
-    }
-    .slot-symbol img {
-      width: 85%; height: 85%; object-fit: contain;
-      filter: drop-shadow(0 4px 3px rgba(0,0,0,0.8)) drop-shadow(0 0 5px rgba(255,215,0,0.3));
-    }
+    .slot-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; background: rgba(0, 0, 0, 0.6); padding: 8px; border-radius: 8px; border: 2px solid #d4af37; }
+    .slot-cell { background: linear-gradient(180deg, #2a1a1a 0%, #110505 100%); border: 1px solid #664422; border-radius: 6px; aspect-ratio: 1/1; display: flex; justify-content: center; align-items: center; box-shadow: inset 0 0 10px #000, 0 2px 4px rgba(0,0,0,0.5); }
+    .slot-symbol img { width: 85%; height: 85%; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0,0,0,0.8)) drop-shadow(0 0 5px rgba(255,215,0,0.3)); }
     .slot-symbol { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
     .spin-anim { animation: spinBlur 0.1s linear infinite; }
     @keyframes spinBlur { 0% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-10px); opacity: 0.5; } 100% { transform: translateY(0); opacity: 1; } }
@@ -53,16 +34,10 @@
     
     #view-games { padding-bottom: 120px; }
 
-    /* CSS UNTUK EFEK TEKS MELAYANG (FLOATING WIN) */
     .floating-win {
-      position: absolute;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      font-size: 42px; font-weight: 900; color: #f5c542;
-      text-shadow: 0 0 10px #000, 0 0 20px #f5c542, 0 0 30px #f5c542;
-      pointer-events: none;
-      animation: floatUp 1.5s ease-out forwards;
-      z-index: 100;
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      font-size: 42px; font-weight: 900; color: #f5c542; text-shadow: 0 0 10px #000, 0 0 20px #f5c542, 0 0 30px #f5c542;
+      pointer-events: none; animation: floatUp 1.5s ease-out forwards; z-index: 100;
     }
     @keyframes floatUp {
       0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
@@ -70,20 +45,75 @@
       80% { opacity: 1; transform: translate(-50%, -80%) scale(1); }
       100% { opacity: 0; transform: translate(-50%, -120%) scale(1); }
     }
+
+    /* --- CSS UNTUK FORM LOGIN/DAFTAR BARU --- */
+    .auth-tab {
+      flex: 1; padding: 10px; background: transparent; border: none; color: var(--text-2); font-weight: bold; font-size: 16px; cursor: pointer; border-bottom: 2px solid transparent; transition: 0.3s;
+    }
+    .auth-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .auth-input {
+      width: 100%; padding: 14px; margin-bottom: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit; font-size: 14px;
+    }
+    .auth-input:focus { border-color: var(--gold); outline: none; }
+    .auth-btn {
+      width: 100%; padding: 14px; font-size: 15px; font-weight: 800; border-radius: 10px; border: none; cursor: pointer; margin-top: 10px;
+    }
+    .auth-btn-login { background: var(--blue); color: white; }
+    .auth-btn-register { background: var(--gold); color: #0a0e1a; }
+    .eye-icon { position: absolute; right: 15px; top: 15px; cursor: pointer; color: var(--text-2); }
+    .input-wrapper { position: relative; width: 100%; }
+    .terms-label { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--text-2); margin: 15px 0; line-height: 1.4; }
+    .terms-label input { margin-top: 2px; accent-color: var(--gold); }
   </style>
 </head>
 <body>
 
   <!-- LAYAR LOGIN / REGISTER -->
-  <div id="auth-screen" style="position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg-0); z-index: 9999; display: flex; flex-direction: column; justify-content: center; padding: 20px;">
-    <div class="hero-card" style="margin-bottom: 0;">
-      <h2 style="text-align: center; color: var(--gold); font-size: 24px; margin-bottom: 5px; font-weight: 800;">PREDICT ARENA</h2>
-      <p style="text-align: center; color: var(--text-2); margin-bottom: 24px; font-size: 13px;">Masuk untuk mulai memprediksi dan kumpulkan poin.</p>
+  <div id="auth-screen" style="position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg-0); z-index: 9999; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-y: auto;">
+    
+    <div class="hero-card" style="margin-bottom: 0; margin-top: 50px;">
+      <h2 style="text-align: center; color: var(--gold); font-size: 26px; margin-bottom: 5px; font-weight: 900; letter-spacing: 1px;">PREDICT ARENA</h2>
+      <p style="text-align: center; color: var(--text-2); margin-bottom: 20px; font-size: 13px;">Platform Prediksi Poin Virtual</p>
+      
+      <!-- TAB MENU -->
+      <div style="display: flex; margin-bottom: 20px; border-bottom: 1px solid var(--border);">
+        <button id="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">MASUK</button>
+        <button id="tab-register" class="auth-tab" onclick="switchAuthTab('register')">DAFTAR</button>
+      </div>
+
       <div id="auth-error" style="color: #f87171; font-size: 12px; text-align: center; margin-bottom: 12px; display: none; background: rgba(239,68,68,0.1); padding: 8px; border-radius: 6px;"></div>
-      <input type="email" id="auth-email" placeholder="Alamat Email" style="width: 100%; padding: 14px; margin-bottom: 12px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit;">
-      <input type="password" id="auth-password" placeholder="Password (min. 6 karakter)" style="width: 100%; padding: 14px; margin-bottom: 20px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 10px; color: white; font-family: inherit;">
-      <button id="btn-login" class="btn-predict home" style="width: 100%; padding: 14px; font-size: 14px; margin-bottom: 12px; border-radius: 10px;">MASUK (LOGIN)</button>
-      <button id="btn-register" class="btn-predict draw" style="width: 100%; padding: 14px; font-size: 14px; border-radius: 10px;">DAFTAR AKUN BARU</button>
+
+      <!-- FORM LOGIN -->
+      <div id="form-login">
+        <input type="email" id="login-email" class="auth-input" placeholder="Alamat Email">
+        <div class="input-wrapper">
+          <input type="password" id="login-password" class="auth-input" placeholder="Password">
+          <span class="eye-icon" onclick="togglePassword('login-password')">👁️</span>
+        </div>
+        <button id="btn-login" class="auth-btn auth-btn-login">MASUK</button>
+      </div>
+
+      <!-- FORM REGISTER -->
+      <div id="form-register" style="display: none;">
+        <input type="text" id="reg-name" class="auth-input" placeholder="Nama Lengkap">
+        <input type="email" id="reg-email" class="auth-input" placeholder="Alamat Email">
+        <input type="tel" id="reg-phone" class="auth-input" placeholder="Nomor HP (WhatsApp/DANA/OVO)">
+        <div class="input-wrapper">
+          <input type="password" id="reg-password" class="auth-input" placeholder="Kata Sandi (Min. 6 Karakter)">
+          <span class="eye-icon" onclick="togglePassword('reg-password')">👁️</span>
+        </div>
+        <div class="input-wrapper">
+          <input type="password" id="reg-confirm" class="auth-input" placeholder="Konfirmasi Kata Sandi">
+          <span class="eye-icon" onclick="togglePassword('reg-confirm')">👁️</span>
+        </div>
+        
+        <label class="terms-label">
+          <input type="checkbox" id="reg-terms">
+          Saya berusia lebih dari 18 tahun dan telah membaca serta menerima Syarat & Ketentuan aplikasi ini.
+        </label>
+
+        <button id="btn-register" class="auth-btn auth-btn-register">DAFTAR AKUN BARU</button>
+      </div>
     </div>
   </div>
 
@@ -190,8 +220,8 @@
         <div class="hero-card" style="margin-bottom: 20px; border: 1px solid var(--gold);">
           <h3 style="color: var(--gold); margin-bottom: 12px; font-size: 16px;">💰 Dapur Saldo</h3>
           <p style="font-size: 11px; color: var(--text-2); margin-bottom: 10px;">Ketik email pemain dan jumlah poin yang ingin ditambahkan.</p>
-          <input type="email" id="admin-email" class="admin-input" placeholder="Email Pemain (contoh: murdani891@gmail.com)">
-          <input type="number" id="admin-amount" class="admin-input" placeholder="Jumlah Poin (contoh: 50000)">
+          <input type="email" id="admin-email" class="admin-input" placeholder="Email Pemain">
+          <input type="number" id="admin-amount" class="admin-input" placeholder="Jumlah Poin">
           <button id="btn-add-balance" class="btn-admin-add">TAMBAH SALDO</button>
         </div>
 
@@ -240,4 +270,4 @@
   
   <script src="js/app.js"></script>
 </body>
-  </html>
+    </html>
