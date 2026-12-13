@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 15 (Final Clean Code)
+// PREDICT ARENA — Tahap 16 (Admin Add Balance)
 // ==========================================================
 
 const firebaseConfig = {
@@ -36,21 +36,18 @@ function playSound(type) {
   if (type === 'spin') {
     osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
-    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
     osc.start(); osc.stop(audioCtx.currentTime + 0.1);
   } else if (type === 'stop') {
     osc.type = 'triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
     osc.start(); osc.stop(audioCtx.currentTime + 0.2);
   } else if (type === 'win') {
     osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
     osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
     osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
     osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3);
-    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
     osc.start(); osc.stop(audioCtx.currentTime + 0.6);
   }
 }
@@ -103,9 +100,38 @@ async function loadUserData(uid, email) {
       state.points = 1000; state.predictions = []; state.gameHistory = [];
       await saveStateToCloud();
     }
-    renderStats(); renderMatches(); renderHistory(); renderGameHistory();
+    renderStats(); renderMatches(); renderHistory();
   } catch (error) { console.error(error); }
 }
+
+// ---------- ADMIN: TAMBAH SALDO ----------
+document.getElementById('btn-add-balance').addEventListener('click', async () => {
+  const targetEmail = document.getElementById('admin-email').value.trim();
+  const amount = parseInt(document.getElementById('admin-amount').value);
+
+  if (!targetEmail || !amount || amount <= 0) return showToast('Email dan Jumlah Poin tidak valid!');
+
+  try {
+    const snapshot = await db.collection('users').where('email', '==', targetEmail).get();
+    if (snapshot.empty) return showToast('Pemain dengan email tersebut tidak ditemukan!');
+
+    let updated = false;
+    snapshot.forEach(async (doc) => {
+      const currentPoints = doc.data().points || 1000;
+      await db.collection('users').doc(doc.id).update({ points: currentPoints + amount });
+      updated = true;
+    });
+
+    if (updated) {
+      showToast(`Berhasil menambahkan ${amount} Poin ke ${targetEmail}`);
+      document.getElementById('admin-email').value = '';
+      document.getElementById('admin-amount').value = '';
+      
+      // Jika admin menambah saldo untuk dirinya sendiri, refresh data
+      if (targetEmail === state.email) loadUserData(state.uid, state.email);
+    }
+  } catch (error) { console.error(error); showToast('Gagal memproses data.'); }
+});
 
 // ---------- COIN FLIP ----------
 async function playCoinFlip(pick) {
@@ -132,7 +158,7 @@ async function playCoinFlip(pick) {
     if (won) { state.points += (stake * 2); playSound('win'); }
 
     state.gameHistory.push({ type: 'CoinFlip', desc: `Pilih ${pick} | Hasil ${result}`, stake: stake, won: won, createdAt: Date.now() });
-    await saveStateToCloud(); renderStats(); renderGameHistory();
+    await saveStateToCloud(); renderStats();
 
     if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
     else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
@@ -219,21 +245,11 @@ async function playSlot() {
     if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
 
     state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
-    await saveStateToCloud(); renderStats(); renderGameHistory();
+    await saveStateToCloud(); renderStats();
   }, 2000);
 }
 
-function renderGameHistory() {
-  const list = document.getElementById('game-history'); if (!list) return;
-  if (state.gameHistory.length === 0) { list.innerHTML = `<div class="empty-state"><p>Belum ada riwayat game.</p></div>`; return; }
-  list.innerHTML = state.gameHistory.slice().reverse().map(hist => `
-    <div class="match-card" style="padding: 12px; display: flex; justify-content: space-between; align-items: center; border-left-color: ${hist.won ? 'var(--success)' : '#f87171'};">
-      <div><div style="font-size: 12px; font-weight: bold; color: ${hist.won ? 'var(--success)' : '#f87171'};">${hist.type} - ${hist.won ? 'MENANG' : 'KALAH'}</div><div style="font-size: 11px; color: var(--text-2);">${hist.desc}</div></div>
-      <div style="font-weight: bold; font-size: 13px; color: ${hist.won ? 'var(--gold)' : 'var(--text-3)'};">${hist.won ? '+' : '-'}${hist.stake} Poin</div>
-    </div>`).join('');
-}
-
-// ---------- LEADERBOARD & ADMIN ----------
+// ---------- LEADERBOARD & ADMIN BETS ----------
 async function loadLeaderboard() {
   const list = document.getElementById('leaderboard-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
   try {
@@ -428,7 +444,7 @@ function switchView(target) {
   if (document.getElementById('view-' + target)) document.getElementById('view-' + target).classList.add('active');
   if (document.querySelector(`.nav-item[data-target="${target}"]`)) document.querySelector(`.nav-item[data-target="${target}"]`).classList.add('active');
   if (target === 'predictions') renderHistory(); if (target === 'leaderboard') loadLeaderboard();
-  if (target === 'admin') loadAdminBets(); if (target === 'games') renderGameHistory();
+  if (target === 'admin') loadAdminBets();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
