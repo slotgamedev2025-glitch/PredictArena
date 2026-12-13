@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 19 (Custom 3D Assets)
+// PREDICT ARENA — Tahap 21 (Wild Bandito 5x4)
 // ==========================================================
 
 const firebaseConfig = {
@@ -26,60 +26,40 @@ let state = {
   activeBet: null, freeSpins: 0 
 };
 
-// ---------- UI AUTH ----------
 window.switchAuthTab = function(type) {
   document.getElementById('auth-error').style.display = 'none';
   if (type === 'login') {
-    document.getElementById('tab-login').classList.add('active');
-    document.getElementById('tab-register').classList.remove('active');
-    document.getElementById('form-login').style.display = 'block';
-    document.getElementById('form-register').style.display = 'none';
+    document.getElementById('tab-login').classList.add('active'); document.getElementById('tab-register').classList.remove('active');
+    document.getElementById('form-login').style.display = 'block'; document.getElementById('form-register').style.display = 'none';
   } else {
-    document.getElementById('tab-register').classList.add('active');
-    document.getElementById('tab-login').classList.remove('active');
-    document.getElementById('form-register').style.display = 'block';
-    document.getElementById('form-login').style.display = 'none';
+    document.getElementById('tab-register').classList.add('active'); document.getElementById('tab-login').classList.remove('active');
+    document.getElementById('form-register').style.display = 'block'; document.getElementById('form-login').style.display = 'none';
   }
 }
-
 window.togglePassword = function(inputId) {
   const input = document.getElementById(inputId);
-  if (input.type === "password") { input.type = "text"; } 
-  else { input.type = "password"; }
+  input.type = (input.type === "password") ? "text" : "password";
 }
-
-function showAuthError(msg) { 
-  const el = document.getElementById('auth-error'); 
-  el.textContent = msg; 
-  el.style.display = 'block'; 
-}
+function showAuthError(msg) { const el = document.getElementById('auth-error'); el.textContent = msg; el.style.display = 'block'; }
 
 document.getElementById('btn-login').addEventListener('click', () => {
-  const email = document.getElementById('login-email').value;
-  const pass = document.getElementById('login-password').value;
+  const email = document.getElementById('login-email').value; const pass = document.getElementById('login-password').value;
   if (!email || !pass) return showAuthError('Email dan Password wajib diisi!');
   auth.signInWithEmailAndPassword(email, pass).catch(err => showAuthError("Gagal masuk: " + err.message));
 });
 
 document.getElementById('btn-register').addEventListener('click', async () => {
-  const name = document.getElementById('reg-name').value.trim();
-  const email = document.getElementById('reg-email').value.trim();
-  const phone = document.getElementById('reg-phone').value.trim();
-  const pass = document.getElementById('reg-password').value;
-  const confirm = document.getElementById('reg-confirm').value;
-  const terms = document.getElementById('reg-terms').checked;
-
+  const name = document.getElementById('reg-name').value.trim(); const email = document.getElementById('reg-email').value.trim();
+  const phone = document.getElementById('reg-phone').value.trim(); const pass = document.getElementById('reg-password').value;
+  const confirm = document.getElementById('reg-confirm').value; const terms = document.getElementById('reg-terms').checked;
   if (!name || !email || !phone || !pass || !confirm) return showAuthError('Semua kolom wajib diisi!');
   if (pass !== confirm) return showAuthError('Konfirmasi password tidak cocok!');
   if (pass.length < 6) return showAuthError('Password minimal 6 karakter!');
   if (!terms) return showAuthError('Kamu harus menyetujui Syarat & Ketentuan!');
-
   try {
     const userCredential = await auth.createUserWithEmailAndPassword(email, pass);
-    const user = userCredential.user;
-    await db.collection('users').doc(user.uid).set({
-      email: email, fullName: name, phone: phone, points: 1000,
-      predictions: [], gameHistory: [],
+    await db.collection('users').doc(userCredential.user.uid).set({
+      email: email, fullName: name, phone: phone, points: 1000, predictions: [], gameHistory: [],
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
   } catch (error) { showAuthError("Gagal daftar: " + error.message); }
@@ -100,7 +80,6 @@ auth.onAuthStateChanged(user => {
   }
 });
 
-// ---------- AUDIO ENGINE ----------
 const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 function playSound(type) {
   if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -125,7 +104,6 @@ function playSound(type) {
   }
 }
 
-// ---------- BET CONTROLS ----------
 window.adjustBet = function(type, amount) {
   const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
   const input = document.getElementById(inputId);
@@ -139,17 +117,6 @@ window.adjustBet = function(type, amount) {
   }
 };
 
-window.multiplyBet = function(type, multiplier) {
-  const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
-  const input = document.getElementById(inputId);
-  let current = parseInt(input.value) || 0;
-  let newValue = Math.floor(current * multiplier);
-  if (newValue < MIN_BET) newValue = MIN_BET;
-  if (newValue > state.points) newValue = state.points;
-  input.value = newValue;
-};
-
-// ---------- DATABASE LOGIC ----------
 async function saveStateToCloud() {
   if (!state.uid) return;
   try {
@@ -177,7 +144,6 @@ async function loadUserData(uid, email) {
   } catch (error) { console.error(error); }
 }
 
-// ---------- ADMIN: TAMBAH SALDO ----------
 document.getElementById('btn-add-balance').addEventListener('click', async () => {
   const targetEmail = document.getElementById('admin-email').value.trim();
   const amount = parseInt(document.getElementById('admin-amount').value);
@@ -195,19 +161,16 @@ document.getElementById('btn-add-balance').addEventListener('click', async () =>
   } catch (error) { console.error(error); }
 });
 
-// ---------- COIN FLIP ----------
 async function playCoinFlip(pick) {
   const stake = parseInt(document.getElementById('coin-stake').value);
   const resultEl = document.getElementById('coin-result');
   if (!stake || stake < MIN_BET) return showToast(`Minimal taruhan ${MIN_BET} Poin!`);
   if (stake > state.points) return showToast('Poin tidak cukup!');
-
   resultEl.textContent = "Koin berputar..."; playSound('spin');
   let flips = 0;
   const flipInterval = setInterval(() => {
     document.getElementById('coin-display').textContent = flips % 2 === 0 ? "🪙" : "👑"; flips++;
   }, 100);
-
   setTimeout(async () => {
     clearInterval(flipInterval); playSound('stop');
     const isHeads = Math.random() < 0.5; const result = isHeads ? 'heads' : 'tails'; const won = (pick === result);
@@ -221,53 +184,29 @@ async function playCoinFlip(pick) {
   }, 1500);
 }
 
-// ---------- SLOT MACHINE (CUSTOM IMAGES) ----------
 const WILD = 'WILD'; const SCATTER = 'SCATTER';
-
 const IMAGES = {
-  'SCATTER': 'assets/scatter.png',
-  'WILD': 'assets/wild.png',
-  'SKULL': 'assets/skull.png',
-  'GUITAR': 'assets/guitar.png',
-  'DRINK': 'assets/drink.png',
-  'MARACAS': 'assets/maracas.png',
-  'A': 'assets/letter_a.png',
-  'K': 'assets/letter_k.png',
-  'Q': 'assets/letter_q.png',
-  'J': 'assets/letter_j.png',
-  '10': 'assets/number_10.png'
+  'SCATTER': 'assets/scatter.png', 'WILD': 'assets/wild.png', 'SKULL': 'assets/skull.png',
+  'GUITAR': 'assets/guitar.png', 'DRINK': 'assets/drink.png', 'MARACAS': 'assets/maracas.png',
+  'A': 'assets/letter_a.png', 'K': 'assets/letter_k.png', 'Q': 'assets/letter_q.png',
+  'J': 'assets/letter_j.png', '10': 'assets/number_10.png'
 };
-
 const PAYOUTS = { 
-  'SKULL': [5, 20, 100], 
-  'GUITAR': [3, 15, 50], 
-  'DRINK': [2, 10, 25], 
-  'MARACAS': [2, 8, 20], 
-  'A': [1.5, 5, 15],
-  'K': [1.2, 4, 12],
-  'Q': [1, 3, 10],
-  'J': [0.8, 2.5, 8],
-  '10': [0.5, 2, 5],
-  'WILD': [10, 50, 200] 
+  'SKULL': [5, 20, 100], 'GUITAR': [3, 15, 50], 'DRINK': [2, 10, 25], 'MARACAS': [2, 8, 20], 
+  'A': [1.5, 5, 15], 'K': [1.2, 4, 12], 'Q': [1, 3, 10], 'J': [0.8, 2.5, 8], '10': [0.5, 2, 5], 'WILD': [10, 50, 200] 
 };
-
 function getRandomSymbol() {
   const rand = Math.random();
-  if (rand < 0.04) return SCATTER;
-  if (rand < 0.10) return WILD;
+  if (rand < 0.04) return SCATTER; if (rand < 0.10) return WILD;
   const normal = ['SKULL', 'GUITAR', 'DRINK', 'MARACAS', 'A', 'K', 'Q', 'J', '10']; 
   return normal[Math.floor(Math.random() * normal.length)];
 }
-
-function getSymbolHTML(sym) { 
-  return `<div class="slot-symbol"><img src="${IMAGES[sym]}" alt="${sym}"></div>`; 
-}
+function getSymbolHTML(sym) { return `<div class="slot-symbol"><img src="${IMAGES[sym]}" alt="${sym}"></div>`; }
 
 async function playSlot() {
   const resultEl = document.getElementById('slot-result');
   const stakeInput = document.getElementById('slot-stake');
   let stake = parseInt(stakeInput.value);
-  
   const isFreeSpin = state.freeSpins > 0;
   if (isFreeSpin) {
     state.freeSpins--; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`;
@@ -278,17 +217,15 @@ async function playSlot() {
     if (stake > state.points) return showToast('Poin tidak cukup!');
     state.points -= stake; 
   }
-
   resultEl.style.color = "var(--gold)"; resultEl.textContent = "Memutar...";
   const slotGrid = document.getElementById('slot-grid');
-  slotGrid.innerHTML = Array(15).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
-  
+  slotGrid.innerHTML = Array(20).fill(0).map(() => `<div class="slot-cell spin-anim">${getSymbolHTML(getRandomSymbol())}</div>`).join('');
   const spinSoundInterval = setInterval(() => playSound('spin'), 200);
-  const matrix = Array(15).fill(0).map(() => getRandomSymbol());
+  const matrix = Array(20).fill(0).map(() => getRandomSymbol());
 
   for (let col = 0; col < 5; col++) {
     setTimeout(() => {
-      for (let row = 0; row < 3; row++) {
+      for (let row = 0; row < 4; row++) {
         const idx = col + (row * 5);
         slotGrid.children[idx].classList.remove('spin-anim');
         slotGrid.children[idx].innerHTML = getSymbolHTML(matrix[idx]);
@@ -299,11 +236,9 @@ async function playSlot() {
 
   setTimeout(async () => {
     clearInterval(spinSoundInterval);
-
     const scatterCount = matrix.filter(s => s === SCATTER).length;
     let gotFreeSpins = false;
     if (scatterCount >= 3) { state.freeSpins += 10; gotFreeSpins = true; document.getElementById('freespin-badge').style.display = 'block'; document.getElementById('freespin-badge').textContent = `FREE SPINS: ${state.freeSpins}`; }
-
     let totalWinMultiplier = 0; let winningLines = [];
     const checkLine = (indices) => {
       let lineSyms = indices.map(i => matrix[i]);
@@ -321,13 +256,12 @@ async function playSlot() {
         }
       }
     };
-    checkLine([0, 1, 2, 3, 4]); checkLine([5, 6, 7, 8, 9]); checkLine([10, 11, 12, 13, 14]);
+    checkLine([0, 1, 2, 3, 4]); checkLine([5, 6, 7, 8, 9]); checkLine([10, 11, 12, 13, 14]); checkLine([15, 16, 17, 18, 19]);
 
     if (totalWinMultiplier > 0) {
       playSound('win');
       winningLines.forEach(line => { line.indices.forEach(idx => { slotGrid.children[idx].classList.add('win-glow'); }); });
     }
-
     let payout = Math.floor(stake * totalWinMultiplier);
     if (totalWinMultiplier > 0) { 
       state.points += payout; 
@@ -336,13 +270,11 @@ async function playSlot() {
       document.getElementById('slot-machine-box').appendChild(floatText); setTimeout(() => floatText.remove(), 1500);
     } else { resultEl.innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`; }
     if (gotFreeSpins) resultEl.innerHTML += `<br>🎰 <strong style="color:var(--gold);">DAPAT 10 FREE SPINS!</strong>`;
-
     state.gameHistory.push({ type: isFreeSpin ? 'Slot (Free)' : 'Slots', desc: totalWinMultiplier > 0 ? `Menang (x${totalWinMultiplier})` : 'Kalah', stake: isFreeSpin ? 0 : stake, won: totalWinMultiplier > 0, createdAt: Date.now() });
     await saveStateToCloud(); renderStats();
   }, (5 * 250) + 300);
 }
 
-// ---------- LEADERBOARD & ADMIN BETS ----------
 async function loadLeaderboard() {
   const list = document.getElementById('leaderboard-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
   try {
@@ -402,7 +334,6 @@ window.settleBet = async function(uid, betIndex, outcome) {
   } catch (error) { console.error(error); }
 }
 
-// ---------- LOGIKA TARUHAN BOLA & UI ----------
 function openBetSlip(matchId, pick, matchIndex) {
   const match = state.liveMatches[matchIndex]; if (!match) return;
   if (state.predictions.find(p => p.matchId === matchId)) return showToast('Kamu sudah bertaruh.');
@@ -415,18 +346,15 @@ function openBetSlip(matchId, pick, matchIndex) {
   const slip = document.getElementById('bet-slip'); slip.style.display = 'block';
   setTimeout(() => { slip.style.transform = 'translateY(0)'; }, 10);
 }
-
 function closeBetSlip() {
   const slip = document.getElementById('bet-slip'); slip.style.transform = 'translateY(100%)';
   setTimeout(() => { slip.style.display = 'none'; document.getElementById('bet-slip-overlay').style.display = 'none'; state.activeBet = null; }, 300);
 }
-
 document.getElementById('slip-stake').addEventListener('input', (e) => {
   const stake = parseInt(e.target.value) || 0;
   if (state.activeBet && stake > 0) document.getElementById('slip-payout').textContent = `+${Math.floor(stake * state.activeBet.odds).toLocaleString('id-ID')} Poin`;
   else document.getElementById('slip-payout').textContent = '0 Poin';
 });
-
 document.getElementById('btn-place-bet').addEventListener('click', async () => {
   if (!state.activeBet) return;
   const stake = parseInt(document.getElementById('slip-stake').value);
@@ -436,7 +364,6 @@ document.getElementById('btn-place-bet').addEventListener('click', async () => {
   state.predictions.push({ matchId: state.activeBet.matchId, home: state.activeBet.match.home, away: state.activeBet.match.away, competition: state.activeBet.match.competition, pick: state.activeBet.pick, odds: state.activeBet.odds, stake: stake, status: 'pending', createdAt: Date.now() });
   await saveStateToCloud(); renderStats(); renderMatches(); closeBetSlip(); showToast(`Taruhan ${stake} Poin berhasil!`);
 });
-
 function formatTime(isoString) { try { return new Date(isoString).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return ''; } }
 function renderMatchCard(match, index) {
   const matchId = `api_${index}`; const isPredicted = state.predictions.some(p => p.matchId === matchId);
@@ -460,19 +387,16 @@ function renderMatchCard(match, index) {
       </div>
     </div>`;
 }
-
 function renderMatches() {
   const list = document.getElementById('match-list'); if (!list) return;
   if (!state.liveMatches || state.liveMatches.length === 0) { list.innerHTML = `<div class="empty-state"><p>Saat ini tidak ada jadwal.</p></div>`; return; }
   list.innerHTML = state.liveMatches.map(renderMatchCard).join('');
 }
-
 async function fetchLiveMatches() {
   try { const res = await fetch(API_URL); const data = await res.json();
     if (data && data.matches) { state.liveMatches = data.matches.map(m => ({ ...m, status: 'notstarted' })); renderMatches(); }
   } catch (error) { console.error(error); }
 }
-
 function renderStats() {
   const formatted = state.points.toLocaleString('id-ID');
   if (document.getElementById('stat-points')) document.getElementById('stat-points').textContent = formatted;
@@ -481,7 +405,6 @@ function renderStats() {
   if (document.getElementById('profile-points')) document.getElementById('profile-points').textContent = formatted;
   if (document.getElementById('profile-preds')) document.getElementById('profile-preds').textContent = state.predictions.length + state.gameHistory.length;
 }
-
 function renderHistory() {
   const historyList = document.getElementById('history-list'); const emptyState = document.getElementById('history-empty');
   if (!historyList || !emptyState) return;
@@ -499,7 +422,6 @@ function renderHistory() {
     }).join('');
   }
 }
-
 function switchView(target) {
   state.view = target;
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
@@ -510,7 +432,6 @@ function switchView(target) {
   if (target === 'admin') loadAdminBets();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-
 let toastTimer = null;
 function showToast(message) {
   let toast = document.querySelector('.toast');
@@ -518,7 +439,6 @@ function showToast(message) {
   toast.textContent = message; toast.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
 }
-
 function bindEvents() {
   document.querySelectorAll('.nav-item').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.target)));
   document.getElementById('btn-close-slip').addEventListener('click', closeBetSlip);
@@ -531,5 +451,4 @@ function bindEvents() {
     if (btn && !btn.disabled) openBetSlip(btn.dataset.id, btn.dataset.pick, parseInt(btn.dataset.index));
   });
 }
-
 document.addEventListener('DOMContentLoaded', () => { bindEvents(); setInterval(fetchLiveMatches, 30000); });
