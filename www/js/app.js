@@ -1,6 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 22 (Wild Bandito Full Mechanics)
-// Tumble, Cascading, Golden Frame, Multiplier, Auto Free Spins
+// PREDICT ARENA — Tahap 22B (Fix Lock SPIN & Scatter)
 // ==========================================================
 
 const firebaseConfig = {
@@ -25,14 +24,38 @@ const MIN_BET = 100;
 let state = {
   uid: null, email: null, points: 1000, predictions: [], gameHistory: [], liveMatches: [], view: 'home',
   activeBet: null, 
-  // State Game Slot
   isSpinning: false,
   isFreeSpin: false,
   freeSpinsLeft: 0,
   currentBet: 100
 };
 
-// --- LOGIKA UI AUTH & DATABASE ---
+// Audio Engine
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
+  osc.connect(gainNode); gainNode.connect(audioCtx.destination);
+  if (type === 'spin') {
+    osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
+    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+  } else if (type === 'stop') {
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+  } else if (type === 'win') {
+    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
+    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
+    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3);
+    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
+    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
+  }
+}
+
+// UI Auth
 window.switchAuthTab = function(type) {
   document.getElementById('auth-error').style.display = 'none';
   if (type === 'login') {
@@ -114,9 +137,8 @@ async function loadUserData(uid, email) {
   } catch (error) { console.error(error); }
 }
 
-// --- LOGIKA TARUHAN & BET CONTROLS ---
 window.adjustBet = function(type, amount) {
-  if (state.isSpinning || state.isFreeSpin) return; // Lock UI
+  if (state.isSpinning || state.isFreeSpin) return;
   const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
   const input = document.getElementById(inputId);
   let current = parseInt(input.value) || 0;
@@ -127,6 +149,16 @@ window.adjustBet = function(type, amount) {
     if (newValue > state.points) newValue = state.points;
     input.value = newValue;
   }
+}
+window.multiplyBet = function(type, multiplier) {
+  if (state.isSpinning || state.isFreeSpin) return;
+  const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
+  const input = document.getElementById(inputId);
+  let current = parseInt(input.value) || 0;
+  let newValue = Math.floor(current * multiplier);
+  if (newValue < MIN_BET) newValue = MIN_BET;
+  if (newValue > state.points) newValue = state.points;
+  input.value = newValue;
 }
 
 document.getElementById('btn-add-balance').addEventListener('click', async () => {
@@ -147,7 +179,6 @@ document.getElementById('btn-add-balance').addEventListener('click', async () =>
 });
 
 // --- MESIN SLOT WILD BANDITO ---
-const SYMBOLS = ['SKULL', 'GUITAR', 'DRINK', 'MARACAS', 'A', 'K', 'Q', 'J', '10', 'WILD', 'SCATTER'];
 const IMAGES = {
   'SCATTER': 'assets/scatter.png', 'WILD': 'assets/wild.png', 'SKULL': 'assets/skull.png',
   'GUITAR': 'assets/guitar.png', 'DRINK': 'assets/drink.png', 'MARACAS': 'assets/maracas.png',
@@ -155,22 +186,14 @@ const IMAGES = {
   'J': 'assets/letter_j.png', '10': 'assets/number_10.png'
 };
 const PAYOUTS = { 
-  'SKULL': [10, 25, 50], 
-  'GUITAR': [8, 20, 40], 
-  'DRINK': [6, 15, 30], 
-  'MARACAS': [5, 10, 15], 
-  'A': [3, 5, 12],
-  'K': [3, 5, 12],
-  'Q': [2, 4, 10],
-  'J': [1, 3, 6],
-  '10': [1, 3, 6],
-  'WILD': [0, 0, 0] // Wild tidak membayar sendiri, hanya menggantikan
+  'SKULL': [10, 25, 50], 'GUITAR': [8, 20, 40], 'DRINK': [6, 15, 30], 'MARACAS': [5, 10, 15], 
+  'A': [3, 5, 12], 'K': [3, 5, 12], 'Q': [2, 4, 10], 'J': [1, 3, 6], '10': [1, 3, 6], 'WILD': [0, 0, 0] 
 };
 
 function getRandomSymbol() {
   const rand = Math.random();
-  if (rand < 0.03) return 'SCATTER'; // 3% Scatter
-  if (rand < 0.08) return 'WILD';    // 5% Wild
+  if (rand < 0.03) return 'SCATTER';
+  if (rand < 0.08) return 'WILD';
   const normal = ['SKULL', 'GUITAR', 'DRINK', 'MARACAS', 'A', 'K', 'Q', 'J', '10']; 
   return normal[Math.floor(Math.random() * normal.length)];
 }
@@ -179,7 +202,6 @@ function createBoard() {
   const board = [];
   for (let i = 0; i < 20; i++) {
     let sym = getRandomSymbol();
-    // Simbol biasa ada peluang 20% dapat Golden Frame
     let isGolden = (sym !== 'WILD' && sym !== 'SCATTER') && Math.random() < 0.20;
     board.push({ symbol: sym, isGolden: isGolden });
   }
@@ -200,13 +222,11 @@ function renderBoard(board) {
 
 function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
-// Fungsi Cek Kemenangan (Adjacent Reels Kiri ke Kanan)
 function checkWins(board) {
   let winningIndices = new Set();
   let totalWinBase = 0;
   let linesWon = [];
 
-  // Cek 4 baris horizontal
   for (let row = 0; row < 4; row++) {
     let firstSym = board[row * 5].symbol;
     let matchCount = 1;
@@ -215,17 +235,11 @@ function checkWins(board) {
     for (let col = 1; col < 5; col++) {
       let idx = row * 5 + col;
       let sym = board[idx].symbol;
-      
-      // Logika Wild menggantikan simbol
-      let checkSym = (firstSym === 'WILD') ? sym : firstSym;
-      
       if (sym === firstSym || sym === 'WILD' || firstSym === 'WILD') {
         matchCount++;
         currentLine.push(idx);
-        if (firstSym === 'WILD' && sym !== 'WILD') firstSym = sym; // Update base symbol jika ketemu wild
-      } else {
-        break;
-      }
+        if (firstSym === 'WILD' && sym !== 'WILD') firstSym = sym;
+      } else { break; }
     }
 
     if (matchCount >= 3 && firstSym !== 'SCATTER' && firstSym !== 'WILD') {
@@ -238,17 +252,23 @@ function checkWins(board) {
       }
     }
   }
-
   return { winningIndices, totalWinBase, linesWon };
+}
+
+function lockUI(lock) {
+  const disable = lock || state.isFreeSpin;
+  document.getElementById('btn-spin').disabled = disable;
+  document.getElementById('btn-bet-minus').disabled = disable;
+  document.getElementById('btn-bet-plus').disabled = disable;
+  document.getElementById('btn-max-bet').disabled = disable;
 }
 
 async function playRound() {
   if (state.isSpinning) return;
   
-  // Cek saldo (jika bukan free spin)
   if (!state.isFreeSpin) {
     let bet = parseInt(document.getElementById('slot-stake').value);
-    if (bet < MIN_BET || bet > state.points) return showToast('Taruhan tidak valid / Saldo kurang!');
+    if (!bet || bet < MIN_BET || bet > state.points) return showToast('Taruhan tidak valid / Saldo kurang!');
     state.points -= bet;
     state.currentBet = bet;
     await saveStateToCloud();
@@ -257,33 +277,32 @@ async function playRound() {
 
   state.isSpinning = true;
   lockUI(true);
-  document.getElementById('slot-result').innerHTML = '';
+  document.getElementById('slot-result').innerHTML = 'Memutar...';
   
   let board = createBoard();
   let currentMultiplier = 1;
   let totalRoundWin = 0;
   let scatterCount = 0;
+  let isFirstDrop = true;
 
-  // Loop utama Tumble/Cascading
   while (true) {
     renderBoard(board);
-    await sleep(600); // Jeda putar
+    await sleep(600);
 
-    // Hitung Scatter di setiap tumble (biasanya scatter dihitung di awal)
-    board.forEach(c => { if (c.symbol === 'SCATTER') scatterCount++; });
+    if (isFirstDrop) {
+      board.forEach(c => { if (c.symbol === 'SCATTER') scatterCount++; });
+      isFirstDrop = false;
+    }
 
     let { winningIndices, totalWinBase, linesWon } = checkWins(board);
 
     if (winningIndices.size === 0) {
-      // TIDAK ADA KEMENANGAN LAGI
       break; 
     }
 
-    // Ada kemenangan!
     let winAmount = Math.floor((state.currentBet * (totalWinBase / 20)) * currentMultiplier);
     totalRoundWin += winAmount;
     
-    // Tampilkan Efek Menang
     document.getElementById('slot-result').innerHTML = `MENANG x${currentMultiplier}<br>+${winAmount} Poin`;
     winningIndices.forEach(idx => {
       document.getElementById('slot-grid').children[idx].classList.add('win-glow');
@@ -291,14 +310,12 @@ async function playRound() {
 
     await sleep(800);
 
-    // LOGIKA GOLDEN FRAME: Ubah jadi WILD, jangan dihapus
     winningIndices.forEach(idx => {
       if (board[idx].isGolden) {
         board[idx] = { symbol: 'WILD', isGolden: false };
       }
     });
 
-    // Animasi Meledak (Hapus yang menang kecuali yang sudah jadi Wild dari Golden)
     winningIndices.forEach(idx => {
       if (board[idx].symbol !== 'WILD') {
         document.getElementById('slot-grid').children[idx].classList.add('explode-anim');
@@ -306,41 +323,32 @@ async function playRound() {
     });
     await sleep(300);
 
-    // Logika Jatuh (Cascading)
-    // Kita hapus simbol yang meledak (set null)
     winningIndices.forEach(idx => {
       if (board[idx].symbol !== 'WILD') {
         board[idx] = null;
       }
     });
 
-    // Jatuhkan simbol per kolom
     for (let col = 0; col < 5; col++) {
       let columnSyms = [];
       for (let row = 0; row < 4; row++) {
         let cell = board[row * 5 + col];
         if (cell !== null) columnSyms.push(cell);
       }
-      
-      // Isi kekosongan dari atas
       while (columnSyms.length < 4) {
         let sym = getRandomSymbol();
         let isGolden = (sym !== 'WILD' && sym !== 'SCATTER') && Math.random() < 0.20;
-        columnSyms.unshift({ symbol: sym, isGolden: isGolden }); // Taruh di atas
+        columnSyms.unshift({ symbol: sym, isGolden: isGolden });
       }
-
-      // Masukkan kembali ke board
       for (let row = 0; row < 4; row++) {
         board[row * 5 + col] = columnSyms[row];
       }
     }
 
-    // Naikkan Multiplier untuk Tumble berikutnya
     currentMultiplier++;
     document.getElementById('slot-result').innerHTML = `Tumble! Multiplier: x${currentMultiplier}`;
   }
 
-  // Selesai Tumble, cek Free Spin (Scatter)
   if (scatterCount >= 3 && !state.isFreeSpin) {
     let extraSpins = (scatterCount - 3) * 2;
     state.freeSpinsLeft = 12 + extraSpins;
@@ -351,25 +359,25 @@ async function playRound() {
     document.getElementById('freespin-badge').style.display = 'none';
   } else if (scatterCount >= 3 && state.isFreeSpin) {
     let extraSpins = (scatterCount - 3) * 2;
-    state.freeSpinsLeft += (12 + extraSpins); // Retrigger
+    state.freeSpinsLeft += (12 + extraSpins);
     showToast(`RETRIGGER! +${12 + extraSpins} Free Spins!`);
   }
 
-  // Potong saldo akhir (jika ada kemenangan)
   if (totalRoundWin > 0) {
     state.points += totalRoundWin;
     await saveStateToCloud();
     renderStats();
-    
+    playSound('win');
     const floatText = document.createElement('div'); floatText.className = 'floating-win'; floatText.innerText = `+${totalRoundWin}`;
     document.getElementById('slot-machine-box').appendChild(floatText); setTimeout(() => floatText.remove(), 1500);
     document.getElementById('slot-result').innerHTML = `TOTAL MENANG: +${totalRoundWin} Poin`;
+  } else {
+    document.getElementById('slot-result').innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`;
   }
 
   state.isSpinning = false;
   lockUI(false);
 
-  // Logika Auto Free Spin
   if (state.isFreeSpin && state.freeSpinsLeft > 0) {
     state.freeSpinsLeft--;
     document.getElementById('freespin-badge').style.display = 'block';
@@ -378,27 +386,18 @@ async function playRound() {
     document.getElementById('freespin-badge').style.display = 'none';
     
     if (state.freeSpinsLeft > 0) {
-      playRound(); // Otomatis putar lagi
+      playRound();
     } else {
       state.isFreeSpin = false;
+      lockUI(false); // <--- PERBAIKAN: Buka kunci tombol SPIN kembali!
       showToast("Free Spins Selesai!");
     }
   }
 }
 
-function lockUI(lock) {
-  document.getElementById('btn-spin').disabled = lock;
-  document.getElementById('btn-bet-minus').disabled = lock;
-  document.getElementById('btn-bet-plus').disabled = lock;
-  document.getElementById('btn-max-bet').disabled = lock;
-  if (state.isFreeSpin) {
-    document.getElementById('btn-spin').disabled = true;
-  }
-}
-
 document.getElementById('btn-spin').addEventListener('click', playRound);
 
-// --- SISA FUNGSI (UI, Firebase, TARUHAN BOLA) ---
+// --- LOGIKA LAINNYA (CoinFlip, Leaderboard, Taruhan Bola) ---
 function formatTime(isoString) { try { return new Date(isoString).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'; } catch (e) { return ''; } }
 function renderMatchCard(match, index) {
   const matchId = `api_${index}`; const isPredicted = state.predictions.some(p => p.matchId === matchId);
@@ -487,7 +486,6 @@ function bindEvents() {
 }
 document.addEventListener('DOMContentLoaded', () => { bindEvents(); setInterval(fetchLiveMatches, 30000); });
 
-// FUNGSI SISA (CoinFlip, Leaderboard, Taruhan Bola, dll)
 async function loadLeaderboard() {
   const list = document.getElementById('leaderboard-list'); if (!list) return; list.innerHTML = `<div class="empty-state"><p>Memuat peringkat...</p></div>`;
   try {
@@ -596,27 +594,4 @@ async function playCoinFlip(pick) {
     if (won) { resultEl.textContent = `MENANG! +${stake} Poin`; resultEl.style.color = "var(--success)"; }
     else { resultEl.textContent = `KALAH. -${stake} Poin`; resultEl.style.color = "#f87171"; }
   }, 1500);
-}
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator(); const gainNode = audioCtx.createGain();
-  osc.connect(gainNode); gainNode.connect(audioCtx.destination);
-  if (type === 'spin') {
-    osc.type = 'square'; osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.1);
-    gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-  } else if (type === 'stop') {
-    osc.type = 'triangle'; osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
-  } else if (type === 'win') {
-    osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1);
-    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.2);
-    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.3);
-    gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.6);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.6);
-  }
     }
