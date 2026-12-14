@@ -1,5 +1,5 @@
 // ==========================================================
-// PREDICT ARENA — Tahap 22B (Wild Bandito Full Mechanics)
+// PREDICT ARENA — Tahap 22C (Fix Total Bet & Spin)
 // ==========================================================
 
 const firebaseConfig = {
@@ -134,16 +134,29 @@ async function loadUserData(uid, email) {
       await saveStateToCloud();
     }
     renderStats(); renderMatches(); renderHistory();
+    ensureValidSlotBet();
   } catch (error) { console.error(error); }
+}
+
+function ensureValidSlotBet() {
+  const input = document.getElementById('slot-stake');
+  if (!input) return;
+  let val = parseInt(input.value) || 0;
+  if (val < MIN_BET) {
+    val = Math.min(MIN_BET, Math.max(0, state.points));
+    input.value = val;
+  }
 }
 
 window.adjustBet = function(type, amount) {
   if (state.isSpinning || state.isFreeSpin) return;
   const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
   const input = document.getElementById(inputId);
+  if (!input) return;
   let current = parseInt(input.value) || 0;
-  if (amount === 'max') { input.value = state.points; } 
-  else {
+  if (amount === 'max') {
+    input.value = Math.max(MIN_BET, state.points);
+  } else {
     let newValue = current + amount;
     if (newValue < MIN_BET) newValue = MIN_BET;
     if (newValue > state.points) newValue = state.points;
@@ -154,6 +167,7 @@ window.multiplyBet = function(type, multiplier) {
   if (state.isSpinning || state.isFreeSpin) return;
   const inputId = type === 'coin' ? 'coin-stake' : 'slot-stake';
   const input = document.getElementById(inputId);
+  if (!input) return;
   let current = parseInt(input.value) || 0;
   let newValue = Math.floor(current * multiplier);
   if (newValue < MIN_BET) newValue = MIN_BET;
@@ -258,18 +272,24 @@ function checkWins(board) {
 
 function lockUI(lock) {
   const disable = lock || state.isFreeSpin;
-  if (document.getElementById('btn-spin')) document.getElementById('btn-spin').disabled = disable;
-  if (document.getElementById('btn-bet-minus')) document.getElementById('btn-bet-minus').disabled = disable;
-  if (document.getElementById('btn-bet-plus')) document.getElementById('btn-bet-plus').disabled = disable;
-  if (document.getElementById('btn-max-bet')) document.getElementById('btn-max-bet').disabled = disable;
+  ['btn-spin','btn-bet-minus','btn-bet-plus','btn-max-bet'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disable;
+  });
 }
 
 async function playRound() {
   if (state.isSpinning) return;
+  ensureValidSlotBet();
   
   if (!state.isFreeSpin) {
-    let bet = parseInt(document.getElementById('slot-stake').value);
-    if (!bet || bet < MIN_BET || bet > state.points) return showToast('Taruhan tidak valid / Saldo kurang!');
+    let bet = parseInt(document.getElementById('slot-stake').value) || 0;
+    if (bet < MIN_BET) {
+      bet = Math.min(MIN_BET, state.points);
+      document.getElementById('slot-stake').value = bet;
+    }
+    if (!bet || bet < MIN_BET) return showToast('Minimal taruhan 100 Poin!');
+    if (bet > state.points) return showToast('Poin tidak cukup!');
     state.points -= bet;
     state.currentBet = bet;
     await saveStateToCloud();
@@ -306,7 +326,8 @@ async function playRound() {
     
     document.getElementById('slot-result').innerHTML = `MENANG x${currentMultiplier}<br>+${winAmount} Poin`;
     winningIndices.forEach(idx => {
-      document.getElementById('slot-grid').children[idx].classList.add('win-glow');
+      if (document.getElementById('slot-grid').children[idx])
+        document.getElementById('slot-grid').children[idx].classList.add('win-glow');
     });
 
     await sleep(800);
@@ -319,7 +340,8 @@ async function playRound() {
 
     winningIndices.forEach(idx => {
       if (board[idx].symbol !== 'WILD') {
-        document.getElementById('slot-grid').children[idx].classList.add('explode-anim');
+        if (document.getElementById('slot-grid').children[idx])
+          document.getElementById('slot-grid').children[idx].classList.add('explode-anim');
       }
     });
     await sleep(300);
@@ -355,9 +377,10 @@ async function playRound() {
     state.freeSpinsLeft = 12 + extraSpins;
     state.isFreeSpin = true;
     showToast(`SELAMAT! Kamu dapat ${state.freeSpinsLeft} Free Spins!`);
-    document.getElementById('freespin-badge').style.display = 'block';
+    const badge = document.getElementById('freespin-badge');
+    if (badge) badge.style.display = 'block';
     await sleep(2000);
-    document.getElementById('freespin-badge').style.display = 'none';
+    if (badge) badge.style.display = 'none';
   } else if (scatterCount >= 3 && state.isFreeSpin) {
     let extraSpins = (scatterCount - 3) * 2;
     state.freeSpinsLeft += (12 + extraSpins);
@@ -370,7 +393,8 @@ async function playRound() {
     renderStats();
     playSound('win');
     const floatText = document.createElement('div'); floatText.className = 'floating-win'; floatText.innerText = `+${totalRoundWin}`;
-    document.getElementById('slot-machine-box').appendChild(floatText); setTimeout(() => floatText.remove(), 1500);
+    const box = document.getElementById('slot-machine-box');
+    if (box) { box.appendChild(floatText); setTimeout(() => floatText.remove(), 1500); }
     document.getElementById('slot-result').innerHTML = `TOTAL MENANG: +${totalRoundWin} Poin`;
   } else {
     document.getElementById('slot-result').innerHTML = `<span style="color:#f87171;">Belum hoki. Coba lagi!</span>`;
@@ -381,10 +405,11 @@ async function playRound() {
 
   if (state.isFreeSpin && state.freeSpinsLeft > 0) {
     state.freeSpinsLeft--;
-    document.getElementById('freespin-badge').style.display = 'block';
+    const badge = document.getElementById('freespin-badge');
+    if (badge) badge.style.display = 'block';
     document.getElementById('freespin-text').innerText = `Sisa Free Spin: ${state.freeSpinsLeft}`;
     await sleep(1500);
-    document.getElementById('freespin-badge').style.display = 'none';
+    if (badge) badge.style.display = 'none';
     
     if (state.freeSpinsLeft > 0) {
       playRound();
@@ -439,6 +464,7 @@ function renderStats() {
   if (document.getElementById('stat-predictions')) document.getElementById('stat-predictions').textContent = state.predictions.length;
   if (document.getElementById('profile-points')) document.getElementById('profile-points').textContent = formatted;
   if (document.getElementById('profile-preds')) document.getElementById('profile-preds').textContent = state.predictions.length + state.gameHistory.length;
+  ensureValidSlotBet();
 }
 function renderHistory() {
   const historyList = document.getElementById('history-list'); const emptyState = document.getElementById('history-empty');
@@ -465,6 +491,7 @@ function switchView(target) {
   if (document.querySelector(`.nav-item[data-target="${target}"]`)) document.querySelector(`.nav-item[data-target="${target}"]`).classList.add('active');
   if (target === 'predictions') renderHistory(); if (target === 'leaderboard') loadLeaderboard();
   if (target === 'admin') loadAdminBets();
+  if (target === 'games') ensureValidSlotBet();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 let toastTimer = null;
@@ -602,6 +629,7 @@ async function playCoinFlip(pick) {
 
 document.addEventListener('DOMContentLoaded', () => { 
   bindEvents(); 
+  ensureValidSlotBet();
   renderBoard(createBoard());
   setInterval(fetchLiveMatches, 30000); 
 });
