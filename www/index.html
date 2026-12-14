@@ -7,24 +7,27 @@
   <title>Predict Arena - Wild Bandito</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    /* CSS WILD BANDITO PREMIUM */
+    .bet-controls { display: flex; gap: 5px; margin-bottom: 10px; justify-content: center; }
+    .bet-btn { flex: 1; padding: 8px 4px; background: var(--bg-3); border: 1px solid var(--border); border-radius: 6px; color: var(--text-1); font-size: 12px; font-weight: bold; cursor: pointer; font-family: inherit; transition: 0.2s; }
+    .bet-btn:active { background: var(--gold); color: #000; }
+    .bet-input { width: 100%; padding: 12px; background: var(--bg-3); border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); text-align: center; font-weight: bold; font-size: 18px; margin-bottom: 8px; }
+
     .slot-machine-container {
-      background: url('bandito.jpg') center/cover no-repeat;
+      background: url('bandito.jpg') center/cover no-repeat, url('1797103909043.jpg') center/cover no-repeat;
       position: relative; border: none; border-radius: 15px; padding: 15px;
       box-shadow: 0 0 30px rgba(0,0,0,0.8); margin-bottom: 15px; overflow: hidden;
       aspect-ratio: 9 / 16; display: flex; flex-direction: column; justify-content: center;
     }
-    .slot-machine-container::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.3); z-index: 1; }
+    .slot-machine-container::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.35); z-index: 1; }
     .slot-machine-container > * { position: relative; z-index: 2; }
 
     .game-title-overlay { text-align: center; margin-bottom: 10px; margin-top: -10px; }
     .game-title-overlay h2 { color: #fff; text-shadow: 0 0 10px #f5c542, 0 2px 4px #000; font-size: 20px; font-weight: 900; letter-spacing: 2px; margin: 0; }
 
-    /* Grid 5x4 */
     .slot-grid { 
       display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; 
       background: rgba(0, 0, 0, 0.4); padding: 4px; border-radius: 8px; 
-      border: 1px solid rgba(212, 175, 55, 0.5); position: relative; 
+      border: 1px solid rgba(212, 175, 55, 0.5); position: relative; min-height: 160px;
     }
     .slot-cell { 
       background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); 
@@ -34,20 +37,15 @@
     .slot-symbol img { width: 90%; height: 90%; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.8)); }
     .slot-symbol { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
 
-    /* Golden Frame Effect */
     .slot-cell.golden { border: 2px solid #f5c542; box-shadow: inset 0 0 15px #f5c542, 0 0 10px #f5c542; }
     .slot-cell.golden::after { content: "✨"; position: absolute; top: -5px; right: -5px; font-size: 12px; }
 
-    /* Animasi Jatuh & Meledak */
     .spin-anim { animation: dropIn 0.3s ease-out forwards; }
     @keyframes dropIn { from { transform: translateY(-100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    
     .explode-anim { animation: explode 0.3s ease-in forwards; }
     @keyframes explode { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(0); opacity: 0; } }
-    
     .win-glow { border-color: #f5c542 !important; box-shadow: 0 0 15px #f5c542 !important; z-index: 10; }
 
-    /* Bottom Control Bar */
     .bottom-controls { display: flex; gap: 8px; margin-top: 15px; align-items: stretch; background: rgba(0, 0, 0, 0.8); padding: 8px; border-radius: 10px; border: 1px solid #d4af37;}
     .bet-display { flex: 1; display: flex; flex-direction: column; justify-content: space-between;}
     .bet-display span { font-size: 10px; color: #d4af37; text-align: center; display: block; }
@@ -55,9 +53,7 @@
     .bet-btns { display: flex; gap: 2px; margin-top: 2px; }
     .bet-btns button { flex: 1; background: #d4af37; color: #000; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; padding: 4px 0; font-size: 14px;}
     .bet-btns button:disabled, .max-bet-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    
     .max-bet-btn { background: linear-gradient(to bottom, #555, #222); color: #fff; border: 1px solid #777; border-radius: 8px; font-weight: bold; padding: 0 10px; font-size: 11px; cursor: pointer; }
-    
     .spin-btn { 
       flex: 1.5; background: linear-gradient(to bottom, #4ade80, #16a34a); color: #fff; 
       border: 2px solid #86efac; border-radius: 8px; font-size: 20px; font-weight: 900; 
@@ -66,7 +62,6 @@
     .spin-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #14532d; }
     .spin-btn:disabled { filter: grayscale(1); transform: none; box-shadow: 0 4px 0 #14532d; cursor: not-allowed; }
 
-    /* Free Spin Overlay */
     #freespin-badge {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
       background: rgba(0,0,0,0.9); border: 3px solid #f5c542; padding: 20px; border-radius: 15px;
@@ -75,7 +70,6 @@
     #freespin-badge h3 { color: #f5c542; font-size: 24px; margin-bottom: 10px; text-shadow: 2px 2px 4px #000; }
     #freespin-badge p { color: #fff; font-size: 16px; font-weight: bold; margin: 0; }
 
-    /* UI Lainnya */
     .admin-input { width: 100%; padding: 12px; margin-bottom: 10px; background: var(--bg-1); border: 1px solid var(--border); border-radius: 8px; color: white; font-family: inherit; }
     .btn-admin-add { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer; }
     #view-games { padding-bottom: 120px; }
@@ -96,8 +90,6 @@
   </style>
 </head>
 <body>
-
-  <!-- LAYAR LOGIN / REGISTER -->
   <div id="auth-screen" style="position: fixed; top:0; left:0; width:100%; height:100%; background: var(--bg-0); z-index: 9999; display: flex; flex-direction: column; justify-content: center; padding: 20px; overflow-y: auto;">
     <div class="hero-card" style="margin-bottom: 0; margin-top: 50px;">
       <h2 style="text-align: center; color: var(--gold); font-size: 26px; margin-bottom: 5px; font-weight: 900; letter-spacing: 1px;">PREDICT ARENA</h2>
@@ -135,7 +127,6 @@
     </div>
   </div>
 
-  <!-- APLIKASI UTAMA -->
   <div id="main-app" style="display: none;">
     <header class="app-header">
       <div class="header-left"><div class="logo-mark">PA</div><div class="brand"><span class="brand-name">PREDICT</span><span class="brand-accent">ARENA</span></div></div>
@@ -158,7 +149,6 @@
         <div class="match-list" id="match-list"></div>
       </section>
 
-      <!-- GAMES HUB -->
       <section class="view" id="view-games">
         <div class="section-header" style="margin-top: 10px;"><h2>Mini Games</h2><span class="section-tag" style="background: rgba(59,130,246,0.15); color: var(--blue-soft);">CASINO</span></div>
         
@@ -180,13 +170,11 @@
           <div id="coin-result" style="font-size: 13px; font-weight: bold; min-height: 20px;"></div>
         </div>
 
-        <!-- WILD BANDITO -->
         <div class="slot-machine-container" id="slot-machine-box">
           <div class="game-title-overlay">
             <h2>WILD BANDITO</h2>
           </div>
           
-          <!-- Free Spin Badge Overlay -->
           <div id="freespin-badge">
             <h3>FREE SPINS!</h3>
             <p id="freespin-text">Sisa: 0</p>
